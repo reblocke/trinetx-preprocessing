@@ -27,3 +27,31 @@ for a forward-rounded month of death. This suite needs no isolated unit tests.
 - The baseline is the independent frozen rows, with slash-separated rational
   probabilities. A blank expected bound represents a NULL. One shared draw for
   the repeated patient is 2022-03-25. Its two 60-day indicators are 0 and 1.
+
+## Bounded patient aggregation and reporting
+
+A private audit exhausted its 2 GiB DuckDB budget during the ordered per-patient
+death-record aggregation before producing a report. Output file partitioning
+alone cannot bound this operation. The 33-row synthetic oracle checks endpoint
+values but cannot expose growth with patient count or biased averaging of
+different-sized patient buckets.
+
+The independent stress fixture expands five invented families per replicate.
+All five have qualifying indices. P has one March death interval and two windows
+with probabilities 21/31 and 1. Q has two contradictory indices and a single
+patient-wide conflict, including when the later key is absent from AFTER_EXCLUSION.
+N is a linked no-record proxy, D has a definite February death, and X has a
+malformed source token. Keep exactly seven FULL_DATA and six AFTER_EXCLUSION
+encounters per replicate. P and Q each appear once in emergency and inpatient
+in FULL_DATA. Only Q's inpatient index drops in AFTER_EXCLUSION. N is emergency,
+and D and X are inpatient. Only D is legacy-positive. A Q conflict contributes
+[0,1] only in the uncertainty scenario and never has an imputed probability.
+
+The hand-calculated 60-day fixed-denominator expectations are in
+`stress_oracle.csv`. Encounters and unique patients scale by the number of
+replicates. Risk/probability entries stay fixed. Compare every aggregate table
+with 1 vs multiple patient shards, including empty buckets, nullable sums and
+group contrasts. Unequal bucket populations must not turn pooled risks into a
+mean of bucket means. The E2E uses explicit low memory and retains commands,
+source and fixture hashes, resource configuration, reports and immutable pins.
+Only an actual completed governed audit can establish feasibility at its scale.
