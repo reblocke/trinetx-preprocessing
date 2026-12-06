@@ -33,7 +33,7 @@ def _audit_windows(con: duckdb.DuckDBPyConnection) -> None:
                 m.mortality_v2_death_source AS death_source,
                 m.mortality_v2_death_record_state AS record_state,
                 i.index_date + {days} AS horizon_day,
-                CASE WHEN i.legacy_death_date IS NULL THEN 0
+                CASE WHEN NOT i.legacy_record_present THEN 0
                      ELSE (i.legacy_death_date <= horizon_day)::INTEGER END AS legacy,
                 {prefix}state AS state, {prefix}coverage AS coverage,
                 {prefix}lower AS lo, {prefix}upper AS hi,
