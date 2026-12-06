@@ -237,7 +237,10 @@ def selected_rows(rows, variant):
     if variant == "FULL_DATA":
         return rows
     return [
-        r for r in rows if (r["patient"], r["encounter"]) != ("repeat_conflict", "b")
+        r
+        for r in rows
+        if r.get("after_exclusion", True)
+        and (r["patient"], r["encounter"]) != ("repeat_conflict", "b")
     ]
 
 
@@ -255,7 +258,11 @@ def prepare_parent(root, rows, sidecar):
     for variant in VARIANTS:
         selected = selected_rows(rows, variant)
         schema = load_artifact_contract()["features"][variant]
+        legacy_offsets = [
+            r.get("legacy_offset", offsets.get(r["patient"])) for r in selected
+        ]
         populated = {
+            "encounter_type": [r.get("parent_setting") for r in selected],
             "patient_id": [r["patient"] for r in selected],
             "encounter_id": [encounter_id(r) for r in selected],
             "pat_enc_hash": [f"{r['patient']}-{encounter_id(r)}" for r in selected],
@@ -264,16 +271,21 @@ def prepare_parent(root, rows, sidecar):
             ],
             # Deliberately recognizable frozen legacy numbers. These columns
             # are opaque to prospective phenotype classification.
-            "death_date": [offsets.get(r["patient"]) for r in selected],
-            "died": [float(r["patient"] in offsets) for r in selected],
+            "death_date": legacy_offsets,
+            "died": [float(offset is not None) for offset in legacy_offsets],
             "months_death_or_cens": [42.0 for r in selected],
         }
         pq.write_table(
             pa.table(
                 {
-                    name: pa.array(
-                        populated.get(name, [None] * len(selected)),
-                        type=helpers["_arrow_type"](type_name),
+                    name: (
+                        pa.array(
+                            populated[name], type=helpers["_arrow_type"](type_name)
+                        )
+                        if name in populated
+                        else pa.nulls(
+                            len(selected), type=helpers["_arrow_type"](type_name)
+                        )
                     )
                     for name, type_name in schema.items()
                 }
