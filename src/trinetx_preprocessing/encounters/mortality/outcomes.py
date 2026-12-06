@@ -24,9 +24,11 @@ PATIENT_SCHEMA = {
             "death_month_convention": "VARCHAR",
             "death_record_state": "VARCHAR",
             "patient_linked": "BOOLEAN",
+            "death_month_available": "BOOLEAN",
             "death_source": "VARCHAR",
             "death_records_json": "VARCHAR",
             "death_record_count": "BIGINT",
+            "distinct_source_records": "BIGINT",
             "distinct_valid_months": "BIGINT",
             "malformed_record_count": "BIGINT",
             "empty_record_count": "BIGINT",
@@ -129,7 +131,10 @@ def classify(
             FROM mortality_death_records
         )
         SELECT patient_id, count(*) AS record_count,
-               count(*) FILTER (WHERE empty_token) AS empty_count,
+               count(DISTINCT source_record_id) AS distinct_records,
+               bool_and(death_month_available IS TRUE) AS month_available,
+               count(*) FILTER (WHERE empty_token AND death_month_available)
+                   AS empty_count,
                count(*) FILTER (WHERE NOT empty_token AND reported IS NULL) AS bad,
                count(DISTINCT reported) AS months, min(reported) AS sole_month,
                CASE WHEN count(DISTINCT raw_month) = 1 THEN min(raw_month) END AS raw,
@@ -170,20 +175,23 @@ def classify(
         ), evidence AS (
             SELECT i.patient_id, m.raw AS death_month_raw,
                 'following_month' AS death_month_convention,
-                CASE WHEN m.patient_id IS NULL THEN 'source_unavailable'
+                CASE WHEN m.month_available IS NOT TRUE THEN 'source_unavailable'
                      WHEN months > 1 THEN 'conflicting'
                      WHEN months = 1 AND bad > 0 THEN 'mixed_valid_malformed'
                      WHEN bad > 0 THEN 'malformed' WHEN months = 1 THEN 'valid'
                      ELSE 'no_record' END AS death_record_state,
-                m.patient_id IS NOT NULL AS patient_linked, origin AS death_source,
+                m.patient_id IS NOT NULL AS patient_linked,
+                coalesce(month_available,false) AS death_month_available,
+                origin AS death_source,
                 records AS death_records_json,
                 coalesce(record_count,0) AS death_record_count,
+                coalesce(distinct_records,0) AS distinct_source_records,
                 coalesce(months,0) AS distinct_valid_months,
                 coalesce(bad,0) AS malformed_record_count,
                 coalesce(empty_count,0) AS empty_record_count,
-                CASE WHEN months=1 AND bad=0 THEN
+                CASE WHEN month_available AND months=1 AND bad=0 THEN
                     (sole_month - INTERVAL 1 MONTH)::DATE END AS death_date_lower_raw,
-                CASE WHEN months=1 AND bad=0 THEN sole_month-1 END
+                CASE WHEN month_available AND months=1 AND bad=0 THEN sole_month-1 END
                     AS death_date_upper_raw,
                 greatest(independent,idx) AS last_confirmed_alive_date,
                 independent AS last_independent_alive_date,

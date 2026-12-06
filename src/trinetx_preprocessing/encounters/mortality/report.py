@@ -118,8 +118,8 @@ def write_reconciliation(con: duckdb.DuckDBPyConnection, output: Path) -> None:
         )
         SELECT r.variant, r.n>1 AS repeated, p.death_record_state,
                p.distinct_valid_months, p.malformed_record_count, p.empty_record_count,
-               p.death_record_count, p.verified_contradiction,
-               p.candidate_contradiction,
+               p.death_record_count, p.distinct_source_records,
+               p.verified_contradiction, p.candidate_contradiction,
                p.last_independent_alive_domain, count(*) AS patients,
                sum(r.n) AS encounters
         FROM repeated r JOIN mortality_patient_base p USING (patient_id)
