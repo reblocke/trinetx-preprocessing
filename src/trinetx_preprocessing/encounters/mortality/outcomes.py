@@ -107,6 +107,7 @@ def classify(
     connection: duckdb.DuckDBPyConnection,
     cutoff: date | None,
     *,
+    partitions: int = 8,
     evidence_policy: str = POLICIES[0],
     min_reported_month: str | None = None,
     max_reported_month: str | None = None,
@@ -118,6 +119,36 @@ def classify(
     if low and high and low > high:
         raise ValueError("Reversed documented death month limits")
 
+    if type(partitions) is not int or not 1 <= partitions <= 1024:
+        raise ValueError("Invalid mortality patient partition count")
+
+    # Route each bounded source projection once. Contiguous buckets let DuckDB
+    # skip unrelated row groups when processing a patient partition.
+    for name in ("indices", "death_records", "activity"):
+        connection.execute(f"""
+            CREATE OR REPLACE TEMP TABLE mortality_routed_{name} AS
+            SELECT *, (hash(patient_id) % {partitions})::INTEGER AS mortality_bucket
+            FROM mortality_{name} ORDER BY mortality_bucket
+            """)
+
+    for bucket in range(partitions):
+        for name in ("indices", "death_records", "activity"):
+            connection.execute(f"""
+                CREATE OR REPLACE TEMP VIEW mortality_slice_{name} AS
+                SELECT * FROM mortality_routed_{name} WHERE mortality_bucket={bucket}
+                """)
+        _classify_slice(connection, cutoff, evidence_policy, low, high, bucket)
+
+    for name in ("patients", "encounters"):
+        connection.execute(f"""
+            CREATE OR REPLACE TEMP VIEW mortality_{name} AS
+            SELECT * EXCLUDE (mortality_bucket) FROM mortality_routed_{name}
+            """)
+
+
+def _classify_slice(connection, cutoff, evidence_policy, low, high, bucket):
+    # The sorted provenance list for one patient cannot be split across buckets.
+    # Process a complete patient history before mapping either encounter variant.
     connection.execute(
         """
         CREATE OR REPLACE TEMP TABLE mortality_months AS
@@ -128,7 +159,7 @@ def classify(
                          AND raw_month BETWEEN coalesce(?,'000102')
                                            AND coalesce(?,'999912')
                         THEN try_strptime(raw_month, '%Y%m')::DATE END AS reported
-            FROM mortality_death_records
+            FROM mortality_slice_death_records
         )
         SELECT patient_id, count(*) AS record_count,
                count(DISTINCT source_record_id) AS distinct_records,
@@ -152,7 +183,7 @@ def classify(
         CREATE OR REPLACE TEMP TABLE mortality_history AS
         WITH qualified AS (
             SELECT *, (credible IS TRUE AND ?) AS use_for_survival
-            FROM mortality_activity
+            FROM mortality_slice_activity
         )
         SELECT patient_id, max(event_date) AS last_activity,
                max(event_date) FILTER (WHERE credible IS NOT TRUE) AS last_candidate,
@@ -171,7 +202,7 @@ def classify(
             SELECT patient_id, max(index_date) FILTER (WHERE index_verified) AS idx,
                    max(index_date) FILTER (WHERE index_verified IS NOT TRUE)
                        AS candidate
-            FROM mortality_indices GROUP BY patient_id
+            FROM mortality_slice_indices GROUP BY patient_id
         ), evidence AS (
             SELECT i.patient_id, m.raw AS death_month_raw,
                 'following_month' AS death_month_convention,
@@ -214,10 +245,13 @@ def classify(
         """,
         [evidence_policy],
     )
-    connection.execute(f"""
-        CREATE OR REPLACE TEMP TABLE mortality_patients AS
-        SELECT {_projection(PATIENT_SCHEMA)} FROM mortality_patient_base
-        """)
+    _append_partition(
+        connection,
+        "patients",
+        _projection(PATIENT_SCHEMA),
+        "mortality_patient_base",
+        bucket,
+    )
     connection.execute(
         """
         CREATE OR REPLACE TEMP TABLE mortality_index_base AS
@@ -236,17 +270,39 @@ def classify(
                  WHEN last_verified_index_date > death_date_upper_raw
                       THEN 'verified_index_after_interval' END AS conflict_reason,
             ?::DATE AS admin_cutoff
-        FROM mortality_indices i JOIN mortality_patient_base p USING (patient_id)
+        FROM mortality_slice_indices i JOIN mortality_patient_base p USING (patient_id)
         """,
         [cutoff],
     )
     # Apply the same calendar arithmetic and state priorities at every horizon.
     horizon_sql = ", ".join(_horizon_columns(h) for h in HORIZONS)
-    connection.execute(f"""
-        CREATE OR REPLACE TEMP TABLE mortality_encounters AS
-        WITH classified AS (SELECT *, {horizon_sql} FROM mortality_index_base)
-        SELECT {_projection(ENCOUNTER_SCHEMA)} FROM classified
-        """)
+    _append_partition(
+        connection,
+        "encounters",
+        _projection(ENCOUNTER_SCHEMA),
+        f"(SELECT *, {horizon_sql} FROM mortality_index_base)",
+        bucket,
+    )
+    for table in (
+        "mortality_index_base",
+        "mortality_patient_base",
+        "mortality_history",
+        "mortality_months",
+    ):
+        connection.execute(f"DROP TABLE {table}")
+
+
+def _append_partition(connection, name, columns, source, bucket):
+    table = f"mortality_routed_{name}"
+    command = (
+        f"CREATE OR REPLACE TEMP TABLE {table} AS"
+        if bucket == 0
+        else f"INSERT INTO {table}"
+    )
+    connection.execute(
+        f"{command} SELECT {columns}, {bucket}::INTEGER AS mortality_bucket "
+        f"FROM {source}"
+    )
 
 
 def _horizon_columns(days: int) -> str:

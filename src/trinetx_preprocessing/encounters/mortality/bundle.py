@@ -45,6 +45,7 @@ def _stage(con, views, config, binding):
         date.fromisoformat(coverage["admin_cutoff"])
         if coverage.get("admin_cutoff")
         else None,
+        partitions=config["partitions"],
         evidence_policy=config["evidence_policy"],
         min_reported_month=coverage.get("min_reported_month"),
         max_reported_month=coverage.get("max_reported_month"),
@@ -52,46 +53,78 @@ def _stage(con, views, config, binding):
     return metadata
 
 
-def _check_population(con, views):
+def _check_population(con, views, partitions):
     expected = " UNION ALL ".join(
         f"SELECT {literal(variant)} variant, pat_enc_hash index_event_id, "
         f"patient_id, encounter_id, encounter_anchor_date index_date FROM {name}"
         for variant, name in views.items()
     )
-    columns = ", ".join(KEYS)
-    projection = (
-        f"SELECT {columns}, mortality_v2_index_date AS index_date "
-        "FROM mortality_encounters"
-    )
-    _same_rows(
-        con,
-        expected,
-        projection,
-        "Mortality population or anchor differs from its accepted parent",
-    )
+    con.execute(f"""
+        CREATE TEMP TABLE mortality_parent_comparison AS
+        SELECT *, (hash(patient_id) % {partitions})::INTEGER AS mortality_bucket
+        FROM ({expected}) ORDER BY mortality_bucket
+        """)
+    # An index-key collision can involve different patients. Route this check
+    # separately so a collision across patient buckets cannot evade validation.
+    con.execute(f"""
+        CREATE TEMP TABLE mortality_index_uniqueness AS
+        SELECT variant, index_event_id, (hash(index_event_id) % {partitions})::INTEGER
+            AS index_bucket FROM mortality_encounters ORDER BY index_bucket
+        """)
     _check_empty(
         con,
         "SELECT 1 FROM mortality_encounters WHERE variant IS NULL OR "
         "index_event_id IS NULL OR patient_id IS NULL OR encounter_id IS NULL",
         "Mortality encounter has a null original identifier",
     )
-    for keys in ("variant, index_event_id", "variant, patient_id, encounter_id"):
+    columns = ", ".join(KEYS)
+    for bucket in range(partitions):
+        where = f"WHERE mortality_bucket={bucket}"
+        accepted = (
+            f"SELECT {columns}, index_date FROM mortality_parent_comparison {where}"
+        )
+        produced = f"FROM mortality_routed_encounters {where}"
+        _same_rows(
+            con,
+            accepted,
+            f"SELECT {columns}, mortality_v2_index_date {produced}",
+            "Mortality population or anchor differs from its accepted parent",
+        )
         _check_empty(
             con,
-            f"SELECT 1 FROM mortality_encounters GROUP BY {keys} HAVING count(*) <> 1",
+            f"SELECT 1 {produced} GROUP BY variant, patient_id, encounter_id "
+            "HAVING count(*) <> 1",
             "Duplicate original mortality encounter key",
         )
-    _same_rows(
-        con,
-        "SELECT patient_id FROM mortality_patients",
-        "SELECT DISTINCT patient_id FROM mortality_encounters",
-        "Mortality patient population differs from distinct encounter patients",
+        _check_empty(
+            con,
+            f"SELECT 1 FROM mortality_index_uniqueness WHERE index_bucket={bucket} "
+            "GROUP BY variant, index_event_id HAVING count(*) <> 1",
+            "Duplicate original mortality index key",
+        )
+        _same_rows(
+            con,
+            f"SELECT patient_id FROM mortality_routed_patients {where}",
+            f"SELECT DISTINCT patient_id {produced}",
+            "Mortality patient population differs from distinct encounter patients",
+        )
+    con.execute("DROP TABLE mortality_parent_comparison")
+    con.execute("DROP TABLE mortality_index_uniqueness")
+
+
+def _select(kind, variant, bucket, file_partitions, processing_partitions):
+    table = (
+        "mortality_routed_patients"
+        if kind == "patient"
+        else "mortality_routed_encounters"
     )
-
-
-def _select(kind, variant, bucket, partitions):
-    table = "mortality_patients" if kind == "patient" else "mortality_encounters"
-    conditions = [f"hash(patient_id) % {partitions} = {bucket}"]
+    # An independent validation can request a different processing partition count.
+    predicate = (
+        "mortality_bucket"
+        if file_partitions == processing_partitions
+        else f"hash(patient_id) % {file_partitions}"
+    )
+    conditions = [f"{predicate} = {bucket}"]
     if variant:
         conditions.append(f"variant = {literal(variant)}")
     columns = ", ".join(ident(col) for col in fields(kind))
@@ -113,10 +146,12 @@ def build_mortality_v2(config_path: Path, output_dir: Path, work_dir: Path) -> d
     with destination(output_dir, work_dir, protected) as (out, scratch):
         with inputs(config, pinned, scratch) as (con, views, binding):
             source_evidence = _stage(con, views, config, binding)
-            _check_population(con, views)
+            _check_population(con, views, config["partitions"])
             inventory = {}
             for kind, variant, bucket, name in artifact_groups(config["partitions"]):
-                query = _select(kind, variant, bucket, config["partitions"])
+                query = _select(
+                    kind, variant, bucket, config["partitions"], config["partitions"]
+                )
                 con.execute(
                     f"COPY ({query}) TO {literal(out / name)} "
                     "(FORMAT PARQUET, COMPRESSION ZSTD)"
@@ -190,11 +225,13 @@ def validate_mortality_v2(
                 raise ValueError(
                     "Mortality source capabilities or lineage differ from the build"
                 )
-            _check_population(con, views)
+            _check_population(con, views, config["partitions"])
             _check_values(con)
             counts = {"patients": 0, **{v: 0 for v in VARIANTS}}
             for kind, variant, bucket, name in artifact_groups(manifest["partitions"]):
-                expected = _select(kind, variant, bucket, manifest["partitions"])
+                expected = _select(
+                    kind, variant, bucket, manifest["partitions"], config["partitions"]
+                )
                 actual = f"SELECT * FROM read_parquet({literal(bundle / name)})"
                 _same_rows(
                     con,
@@ -246,8 +283,8 @@ def audit_mortality_source(config_path: Path, output_dir: Path, work_dir: Path) 
     with destination(output_dir, work_dir, protected) as (out, scratch):
         with inputs(config, pinned, scratch) as (con, views, binding):
             evidence = _stage(con, views, config, binding)
-            _check_population(con, views)
-            write_reconciliation(con, out)
+            _check_population(con, views, config["partitions"])
+            write_reconciliation(con, out, partitions=config["partitions"])
             audit = {
                 **contract(),
                 "scope": "private_investigator_reconciliation",
