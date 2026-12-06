@@ -46,6 +46,11 @@ jobs:
           digest="$(sha256sum calendar-covariates/receipt.json | cut -d ' ' -f 1)"
           env -u PYTHONPATH reader-env/bin/python source-fixture/scripts/verify_calendar_covariates_e2e.py calendar-covariates --verify --receipt-sha256 "$digest"
           env -u PYTHONPATH reader-env/bin/python -m pytest -q source-fixture/tests/test_cohort_source.py::test_trusted_population_receipt_binds_exact_source_and_passed_gates --basetemp source-products --junitxml source-reader.xml
+      - name: Verify mortality v2 with the installed wheel
+        run: |
+          env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_mortality_v2_e2e.py "$RUNNER_TEMP/mortality-v2" --require-installed
+          digest="$(sha256sum "$RUNNER_TEMP/mortality-v2/mortality_e2e.json" | cut -d ' ' -f 1)"
+          env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_e2e.py --verify "$RUNNER_TEMP/mortality-v2" --manifest-sha256 "$digest"
       - name: Retain synthetic installed-reader evidence
         if: always()
         uses: actions/upload-artifact@v4

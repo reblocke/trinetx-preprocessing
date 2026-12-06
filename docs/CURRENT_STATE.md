@@ -33,6 +33,13 @@ unavailable. No new export is required by this closeout. Monolith compatibility
 adoption remains with its active owner task. See [audit corrections](AUDIT_CORRECTIONS.md)
 and [shared-reader delivery](SHARED_READER_MIGRATION.md) for verification boundaries.
 
+### Opt-in mortality v2
+
+The [mortality companion](MORTALITY_V2_CONTRACT.md) has its own contract and
+engineering receipts. Investigator assessment of empirical conflicts and
+study-specific adoption are separate gates. Existing products retain their
+original identities and scientific scope.
+
 ## Historical split and qualification record
 
 Updated 2026-10-03. Python encounter preprocessing is implemented here. The

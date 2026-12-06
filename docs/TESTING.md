@@ -57,6 +57,26 @@ parent/source validation or private C4 acceptance.
 
 ## Retained E2E artifact
 
+### Mortality v2 companion
+
+The hand-authored [calendar and coverage fixtures](../tests/fixtures/mortality_v2/)
+precede the implementation. The mortality runner exercises both accepted variants,
+the private-audit interface on synthetic data, the validator, and the pinned
+reader. Run in a fresh directory, then use the independently retained receipt
+digest for readback.
+
+```bash
+uv run --locked python scripts/verify_mortality_v2_e2e.py /external/new-mortality-e2e
+uv run --locked python scripts/verify_e2e.py --verify /external/new-mortality-e2e \
+  --manifest-sha256 <trusted-synthetic-receipt-digest>
+```
+
+For an installed run, invoke the same scripts with a noneditable wheel’s
+interpreter, remove `PYTHONPATH`, and pass `--require-installed` to the first
+command. The legacy E2E and installed encounter and return readers remain
+independent regression checks. Private receipts and empirical findings are
+reviewed separately under the [mortality contract](MORTALITY_V2_CONTRACT.md).
+
 ### Calendar covariate mapping
 
 The separate mapping E2E retains the 11-key source-to-Parquet/reader oracle and

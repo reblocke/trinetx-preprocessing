@@ -2,6 +2,18 @@
 
 Record decisions that affect behavior, reproducibility, or maintainability.
 
+## 2026-12-06 — Opt-in mortality v2
+
+The investigator confirmed that the source death month rounds forward. Infer the
+preceding calendar month for the separate companion, retain unresolved chronology
+conflicts, and preserve historical mortality fields and previously accepted releases.
+The accepted qualifying-event day defines day zero. For an unverified index, use
+timing that can be established independently. If coverage ends before a horizon,
+retain a definite positive wholly within documented coverage. An unknown cutoff
+leaves fixed-window estimates missing. The investigator authorized a bounded
+private reconciliation on authenticated local inputs. Clinical adoption requires
+separate investigator review. See the [contract](MORTALITY_V2_CONTRACT.md).
+
 ## 2026-10-03: Narrow calendar-day return repair
 
 The owner approved return audit revision 2 and clarified that derived dates or

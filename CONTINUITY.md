@@ -41,6 +41,12 @@ and measurement imputation. No propensity models upstream. Private outputs remai
 external. Execute on the Mac mini without changing drive state.
 
 ## Key decisions
+2026-12-06 — The investigator approved mortality v2 as a separate opt-in
+companion using following-month rounding and the accepted qualifying-event day.
+Retain proven positives under incomplete documented coverage and use timing
+that is independently evaluable when index provenance is uncertain. A bounded
+private input reconciliation is authorized. See [the contract](docs/MORTALITY_V2_CONTRACT.md).
+
 The owner explicitly approved merge, reauthentication and the reviewed pin
 update on 2026-10-17. PR28 merged at `751d794`; its complete tree equals qualified
 `327c6ac`. The rebuilt wheel matches the hosted wheel and all 122 package modules
@@ -298,6 +304,11 @@ RESEARCH FAST was physically absent at the last disk check; private work uses
 an encrypted fallback volume. The historical private bundle remains immutable.
 
 ## Done
+2026-12-06 — The mortality v2 source, CLI, independently frozen synthetic
+oracle, manifest-pinned reader and installed-wheel readback were implemented.
+The installed mortality, encounter and return reader gates passed. Empirical
+conflict adjudication and formal study adoption require investigator decisions.
+
 Implementation, 10 focused encounter checks, relocated GLP-1 fixtures, bounded
 review, lint/format and layout checks complete. All 92 extracted legacy
 function/class ASTs match their accepted originals. Reference port untouched.
