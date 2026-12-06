@@ -11,6 +11,14 @@ from .cli import main as cli_main
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI entry point."""
     arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] in {
+        "audit-mortality-source",
+        "build-mortality-v2",
+        "validate-mortality-v2",
+    }:
+        from .encounters.mortality.cli import main as mortality_main
+
+        return mortality_main(arguments[0], arguments[1:])
     if arguments and arguments[0] == "build-returns":
         from .encounters.return_cli import build_main
 
