@@ -325,7 +325,7 @@ def scenario(root, config, label, cutoff):
     return path
 
 
-def cli(root, args, *, success=True):
+def cli(root, args, *, success=True, error=None):
     command = [sys.executable, "-m", "trinetx_preprocessing", *map(str, args)]
     result = subprocess.run(command, capture_output=True, text=True, check=False)
     with (root / "commands.jsonl").open("a") as stream:
@@ -345,6 +345,8 @@ def cli(root, args, *, success=True):
             f"Unexpected exit {result.returncode}: {command}\n"
             f"{result.stderr[-4000:]}\n{result.stdout[-1000:]}"
         )
+    if error and error not in result.stderr:
+        raise AssertionError(f"Expected refusal containing {error!r}: {result.stderr}")
 
 
 def build_read(root, config_path, label, *, audit=False):
@@ -601,16 +603,21 @@ def test_rejections(root, config_path, product, trust):
         con.execute(
             "UPDATE source_patient SET month_year_death='202210' WHERE patient_id='feb'"
         )
-    invalid_source = root / "bad-projection.yaml"
-    invalid_source.write_text(
-        yaml.safe_dump(
-            {
-                **config,
-                "database": str(alternate_db),
-                "source_database_sha256": digest(alternate_db),
-            }
-        )
+    sidecar = alternate_db_root / "trinetx_preprocessed_manifest.json"
+    metadata = json.loads(sidecar.read_text())
+    write_json(
+        sidecar,
+        {
+            **metadata,
+            "database": str(alternate_db),
+            "database_size_bytes": alternate_db.stat().st_size,
+        },
     )
+    parent_dir = root / "altered-source-parent"
+    parent_dir.mkdir()
+    parent, pins = prepare_parent(parent_dir, fixture_rows(), sidecar)
+    rebound = config_for(root, alternate_db, sidecar, parent, pins)
+    invalid_source = scenario(root, rebound, "bad-projection", "2026-01-01")
     cli(
         root,
         [
@@ -623,6 +630,7 @@ def test_rejections(root, config_path, product, trust):
             root / "rejected-work",
         ],
         success=False,
+        error="Raw patient death tokens differ from the canonical projection",
     )
     corrupted = root / "corrupted-copy"
     shutil.copytree(product, corrupted)
