@@ -75,7 +75,8 @@ def write_reconciliation(con: duckdb.DuckDBPyConnection, output: Path) -> None:
         "legacy_v2_reconciliation",
         """
         SELECT variant, days, coverage, legacy, record_state, state, captured_timing,
-               audit_raw_death_source,
+               setting, gas_modality, co2_category, source_id, audit_raw_death_source,
+               strftime(index_date,'%Y-%m') AS index_month,
                count(*) AS encounters, count(DISTINCT patient_id) AS patients,
                count(lo) AS evaluable, sum(lo) AS definite,
                sum(hi) AS possible_or_definite,
@@ -123,6 +124,36 @@ def write_reconciliation(con: duckdb.DuckDBPyConnection, output: Path) -> None:
                p.last_independent_alive_domain, count(*) AS patients,
                sum(r.n) AS encounters
         FROM repeated r JOIN mortality_patient_base p USING (patient_id)
+        GROUP BY ALL ORDER BY ALL
+        """,
+    )
+    _export(
+        con,
+        output,
+        "clinical_date_coverage",
+        """
+        WITH domains AS (
+            SELECT DISTINCT domain, credible FROM mortality_activity
+            UNION SELECT 'encounter_flow', false
+            UNION SELECT 'lab_result_recorded', false
+            UNION SELECT 'vital_recorded', false
+            UNION SELECT 'encounter_start', false
+            UNION SELECT 'observed_encounter_start', true
+        ), by_patient AS (
+            SELECT patient_id, domain, credible, min(event_date) AS first_staged_date,
+                   max(event_date) AS last_staged_date
+            FROM mortality_activity GROUP BY ALL
+        ), patients AS (
+            SELECT DISTINCT variant, patient_id FROM mortality_indices
+        )
+        SELECT p.variant, d.domain, d.credible, count(*) AS eligible_patients,
+               count(b.last_staged_date) AS patients_with_dates,
+               count(*)-count(b.last_staged_date) AS patients_without_dates,
+               min(b.first_staged_date) AS earliest_staged_date,
+               max(b.last_staged_date) AS latest_staged_date
+        FROM patients p CROSS JOIN domains d
+        LEFT JOIN by_patient b ON b.patient_id=p.patient_id
+             AND b.domain=d.domain AND b.credible=d.credible
         GROUP BY ALL ORDER BY ALL
         """,
     )
