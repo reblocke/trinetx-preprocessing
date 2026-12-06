@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 from pathlib import Path
 
@@ -106,16 +107,71 @@ def _stage_encounters(con):
     """)
 
 
-def _stage_patient_records(con):
+def _patient_file_inventory(con):
+    has_table = con.execute("""
+        SELECT count(*) FROM information_schema.tables
+        WHERE table_name='canonical_source_file_audit'
+    """).fetchone()[0]
+    if not has_table:
+        return []
+    return con.execute("""
+        SELECT source_file, source_file_sha256, column_names, row_count
+        FROM canonical_source_file_audit
+        WHERE logical_domain='patient' ORDER BY source_file
+    """).fetchall()
+
+
+def _stage_patient_records(con, files):
+    # The canonical schema is fixed, so its NULL column alone cannot show
+    # whether this particular export actually supplied the field.
+    fallback = [
+        (Path(path), "month_year_death" in next(csv.reader([header])))
+        for path, header in con.execute("""
+            SELECT path, header FROM source_file_inventory WHERE domain='patient'
+        """).fetchall()
+    ]
+    audited = {
+        name: "month_year_death" in json.loads(cols) for name, _, cols, _ in files
+    }
+    con.execute("""
+        CREATE TEMP TABLE mortality_patient_headers(
+            source_file VARCHAR, present BOOLEAN)
+    """)
+    headers = []
+    for (name,) in con.execute(
+        "SELECT DISTINCT source_file FROM source_patient"
+    ).fetchall():
+        if not name:
+            continue
+        rel = Path(name)
+        # Canonical source filenames are relative to the governed input root,
+        # while work-manifest names can be absolute; match whole suffix components.
+        matches = {
+            v for path, v in fallback if path.parts[-len(rel.parts) :] == rel.parts
+        }
+        if len(matches) > 1:
+            raise ValueError("Ambiguous patient source headers in the work inventory")
+        has = audited.get(name)
+        if has is not None and matches and has not in matches:
+            raise ValueError(
+                "Canonical and work inventories disagree on patient headers"
+            )
+        headers.append((name, has if has is not None else next(iter(matches), False)))
+    if headers:
+        con.executemany("INSERT INTO mortality_patient_headers VALUES (?,?)", headers)
     con.execute("""
         CREATE TEMP TABLE mortality_death_records AS
-        SELECT patient_id, month_year_death AS raw_month, NULL::VARCHAR AS death_source,
-               source_record_id, source_file, source_row_number, source_id
-        FROM source_patient SEMI JOIN mortality_scope USING(patient_id)
+        SELECT s.patient_id, month_year_death AS raw_month,
+               NULL::VARCHAR AS death_source,
+               s.source_record_id, s.source_file, s.source_row_number, s.source_id,
+               month_year_death IS NOT NULL OR coalesce(h.present,false)
+                   AS death_month_available
+        FROM source_patient s SEMI JOIN mortality_scope USING(patient_id)
+        LEFT JOIN mortality_patient_headers h ON s.source_file=h.source_file
     """)
 
 
-def _patient_lineage(con, raw_root):
+def _patient_lineage(con, raw_root, files):
     # Keep supplementary raw-origin strata out of the canonical product.
     con.execute("""
         CREATE TEMP TABLE mortality_audit_origin_records(
@@ -128,17 +184,6 @@ def _patient_lineage(con, raw_root):
             AS audit_raw_death_source
         FROM mortality_audit_origin_records GROUP BY patient_id
     """)
-    has_inventory = con.execute("""
-        SELECT count(*) FROM information_schema.tables
-        WHERE table_name='canonical_source_file_audit'
-    """).fetchone()[0]
-    if not has_inventory:
-        return {"status": "authenticated_file_hash_inventory_unavailable"}
-    files = con.execute("""
-        SELECT source_file, source_file_sha256, column_names, row_count
-        FROM canonical_source_file_audit
-        WHERE logical_domain='patient' ORDER BY source_file
-    """).fetchall()
     if not files:
         return {"status": "authenticated_patient_file_inventory_unavailable"}
     result = {
@@ -173,10 +218,15 @@ def _patient_lineage(con, raw_root):
             if "death_date_source_id" in json.loads(headers)
             else "NULL::VARCHAR"
         )
+        month_field = (
+            "month_year_death"
+            if "month_year_death" in json.loads(headers)
+            else "NULL::VARCHAR"
+        )
         query = f"""
             CREATE OR REPLACE TEMP TABLE mortality_raw_patient_file AS
             SELECT row_number() OVER () AS source_row_number,
-                   patient_id, month_year_death AS raw_month,
+                   patient_id, {month_field} AS raw_month,
                    {origin_field} AS raw_origin
             FROM read_csv({literal(path)}, all_varchar=true,
                           header=true, parallel=false)
@@ -296,11 +346,12 @@ def _legacy_lineage(con, config):
 def stage_inputs(connection, parent_features: dict[str, str], config: dict) -> dict:
     """Stage accepted indices, source records and tiered survival evidence."""
     _parents(connection, parent_features)
-    _stage_patient_records(connection)
+    files = _patient_file_inventory(connection)
+    _stage_patient_records(connection, files)
     _stage_encounters(connection)
     return {
         "raw_patient_lineage": _patient_lineage(
-            connection, config.get("raw_input_root")
+            connection, config.get("raw_input_root"), files
         ),
         "legacy_cross_file": _legacy_lineage(connection, config),
         "canonical_death_origin_available": False,
