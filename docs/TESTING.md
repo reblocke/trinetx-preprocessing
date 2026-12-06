@@ -77,6 +77,16 @@ command. The legacy E2E and installed encounter and return readers remain
 independent regression checks. Private receipts and empirical findings are
 reviewed separately under the [mortality contract](MORTALITY_V2_CONTRACT.md).
 
+The separate bounded-resource E2E runs the builder and audit with one partition
+and with multiple lower-memory partitions. Its repeated synthetic patients
+have independent expected numerators, denominators and distinct-patient counts
+for both variants. The verifier compares complete aggregate reports and outcomes.
+
+```bash
+uv run --locked python scripts/verify_mortality_resource_e2e.py /external/new-resource-e2e
+uv run --locked python scripts/verify_e2e.py --verify /external/new-resource-e2e
+```
+
 ### Calendar covariate mapping
 
 The separate mapping E2E retains the 11-key source-to-Parquet/reader oracle and
