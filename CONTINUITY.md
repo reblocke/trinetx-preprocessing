@@ -306,6 +306,10 @@ an encrypted fallback volume. The historical private bundle remains immutable.
 ## Done
 2026-12-06 — The mortality v2 source, CLI, independently frozen synthetic
 oracle, manifest-pinned reader and installed-wheel readback were implemented.
+A governed candidate exceeded its 2 GiB cap during ordered patient aggregation.
+The revised patient-partitioned classifier and report passed an independently
+checked 250,000-patient synthetic stress run with a 128 MiB DuckDB limit. The
+private reconciliation and its input identities belong in the investigator packet.
 The installed mortality, encounter and return reader gates passed. Empirical
 conflict adjudication and formal study adoption require investigator decisions.
 
