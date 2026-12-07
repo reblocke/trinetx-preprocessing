@@ -60,3 +60,32 @@ When only one survives, its range supplies the bounds. Contradictory and
 unavailable records stay visible on the same denominator. A blank available
 death field describes capture in the extract. Estimating mortality risk from
 that field would require additional follow-up assumptions.
+
+## Aggregate files
+
+| File | Question it answers |
+| --- | --- |
+| `encoding_coverage.csv` | How many patients or encounters have a valid death month, a gas linked at index, a gas elsewhere, or a verified acute encounter? |
+| `encoding_gaps.csv` | In which calendar month did the index, linked index gas, latest measured gas or latest verified acute encounter occur relative to the reported month? Includes rows for missing clinical dates and comparisons of origin within setting. |
+| `encoding_days.csv` | How many days did the clinical observation precede or follow the end of each candidate death month? Positive values mean it occurred later. |
+| `encoding_residuals.csv` | How far into the reported month did measured care extend, was it repeated, were later gas encounters linked, and was either candidate year earlier than the recorded birth year? |
+| `encoding_windows.csv` | How many units had each paired timing classification and combined classification at day 60 or day 90? Separate uniform-within-month sums and their contributing counts allow conditional sensitivity calculations. |
+| `encoding_bounds.csv` | At each horizon, how many records are definite, possible, outside the window, unresolved or without a recorded death under each interpretation? |
+| `audit_manifest.json` | Which source, accepted encounter bundle, configuration, package, resource settings, raw-origin checks and output hashes define the run? |
+
+The gas catalog comprises LOINC 2019-8 and 32771-8 for arterial PCO₂ and
+2021-4 for venous PCO₂ in the current catalog. A complete source day must
+agree with the canonical day. Explicitly derived results and unrecognized
+derivation flag values are excluded. A blank derivation flag is accepted
+for a dated numeric result. The manifest gives the number of candidate records
+by eligibility reason. A verified nonderived inpatient or emergency start also
+supplies survival evidence when available. A bare administrative index keeps
+its date for the window comparison. Death wholly before such an index remains
+distinguishable from death after the horizon in the paired table.
+
+Death origin comes from the authenticated raw record carrying the valid death
+month. The audit reports mixed and unavailable origin explicitly when present.
+The patient row uses the earliest dated accepted index with original encounter
+and index-event keys as tie breakers. Later measured days from the same
+patient constrain every index, including measurements outside the accepted
+encounter set.
