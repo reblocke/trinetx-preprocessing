@@ -309,8 +309,10 @@ oracle, manifest-pinned reader and installed-wheel readback were implemented.
 A governed candidate exceeded its 2 GiB cap during ordered patient aggregation.
 The revised patient-partitioned classifier and report passed an independently
 checked 250,000-patient synthetic stress run with a 128 MiB DuckDB limit. The
-private reconciliation and its input identities belong in the investigator packet.
-The installed mortality, encounter and return reader gates passed. Empirical
+authorized private reconciliation completed under the original cap. Independent
+readback verified its report inventory and reconciled both accepted variants.
+The investigator packet and input identities remain external. Both hosted CI
+jobs, the 602-test local suite, and installed reader gates passed. Empirical
 conflict adjudication and formal study adoption require investigator decisions.
 
 Implementation, 10 focused encounter checks, relocated GLP-1 fixtures, bounded
