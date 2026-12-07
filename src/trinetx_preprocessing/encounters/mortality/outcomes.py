@@ -146,7 +146,7 @@ def classify(
             """)
 
 
-def _classify_slice(connection, cutoff, evidence_policy, low, high, bucket):
+def _stage_months(connection, low, high):
     # The sorted provenance list for one patient cannot be split across buckets.
     # Process a complete patient history before mapping either encounter variant.
     connection.execute(
@@ -178,6 +178,19 @@ def _classify_slice(connection, cutoff, evidence_policy, low, high, bucket):
         """,
         [low, high],
     )
+
+
+DEATH_RECORD_STATE = """
+CASE WHEN m.month_available IS NOT TRUE THEN 'source_unavailable'
+     WHEN m.months > 1 THEN 'conflicting'
+     WHEN m.months = 1 AND m.bad > 0 THEN 'mixed_valid_malformed'
+     WHEN m.bad > 0 THEN 'malformed' WHEN m.months = 1 THEN 'valid'
+     ELSE 'no_record' END
+"""
+
+
+def _classify_slice(connection, cutoff, evidence_policy, low, high, bucket):
+    _stage_months(connection, low, high)
     connection.execute(
         """
         CREATE OR REPLACE TEMP TABLE mortality_history AS
@@ -196,7 +209,7 @@ def _classify_slice(connection, cutoff, evidence_policy, low, high, bucket):
         [evidence_policy == POLICIES[0]],
     )
     connection.execute(
-        """
+        f"""
         CREATE OR REPLACE TEMP TABLE mortality_patient_base AS
         WITH indices AS (
             SELECT patient_id, max(index_date) FILTER (WHERE index_verified) AS idx,
@@ -206,11 +219,7 @@ def _classify_slice(connection, cutoff, evidence_policy, low, high, bucket):
         ), evidence AS (
             SELECT i.patient_id, m.raw AS death_month_raw,
                 'following_month' AS death_month_convention,
-                CASE WHEN m.month_available IS NOT TRUE THEN 'source_unavailable'
-                     WHEN months > 1 THEN 'conflicting'
-                     WHEN months = 1 AND bad > 0 THEN 'mixed_valid_malformed'
-                     WHEN bad > 0 THEN 'malformed' WHEN months = 1 THEN 'valid'
-                     ELSE 'no_record' END AS death_record_state,
+                {DEATH_RECORD_STATE} AS death_record_state,
                 m.patient_id IS NOT NULL AS patient_linked,
                 coalesce(month_available,false) AS death_month_available,
                 origin AS death_source,

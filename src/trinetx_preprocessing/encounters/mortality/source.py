@@ -35,7 +35,7 @@ def _parents(con, views):
     """)
 
 
-def _stage_encounters(con):
+def _stage_encounter_dates(con):
     # The clinical date must agree with its captured source text. Network/HCO
     # origin alone does not establish contemporaneity or an organization's ID.
     con.execute("""
@@ -58,6 +58,10 @@ def _stage_encounters(con):
                     THEN min(day) FILTER (WHERE observed) END AS verified_day
         FROM evidence GROUP BY patient_id, encounter_id
     """)
+
+
+def _stage_encounters(con):
+    _stage_encounter_dates(con)
     con.execute("""
         CREATE TEMP TABLE mortality_indices AS
         SELECT k.*, coalesce(k.index_date=e.verified_day, false) AS index_verified,
@@ -171,7 +175,7 @@ def _stage_patient_records(con, files):
     """)
 
 
-def _patient_lineage(con, raw_root, files):
+def _patient_lineage(con, raw_root, files, *, death_token_origins=False):
     # Keep supplementary raw-origin strata out of the canonical product.
     con.execute("""
         CREATE TEMP TABLE mortality_audit_origin_records(
@@ -184,6 +188,11 @@ def _patient_lineage(con, raw_root, files):
             AS audit_raw_death_source
         FROM mortality_audit_origin_records GROUP BY patient_id
     """)
+    if death_token_origins:
+        con.execute("""
+            CREATE TEMP TABLE mortality_token_origins(
+                patient_id VARCHAR, raw_month VARCHAR, raw_origin VARCHAR)
+        """)
     if not files:
         return {"status": "authenticated_patient_file_inventory_unavailable"}
     result = {
@@ -269,6 +278,14 @@ def _patient_lineage(con, raw_root, files):
             SEMI JOIN mortality_scope USING(patient_id)
             WHERE nullif(trim(raw_origin),'') IS NOT NULL
         """)
+        if death_token_origins:
+            con.execute("""
+                INSERT INTO mortality_token_origins
+                SELECT DISTINCT patient_id, raw_month, raw_origin
+                FROM mortality_raw_patient_file
+                SEMI JOIN mortality_scope USING(patient_id)
+                WHERE raw_month IS NOT NULL AND trim(raw_month) NOT IN ('', '0')
+            """)
         checked.append(expected_hash)
     con.execute("DROP TABLE mortality_raw_patient_file")
     if mismatches:
