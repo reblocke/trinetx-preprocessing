@@ -45,6 +45,12 @@ cases miss both slash-separated dates and unpadded months. For each spelling
 of February 28, the original patient and encounter must have a verified index
 and a definite in-window death on February 28.
 
+A quoted CSV timestamp can contain a line break between its date and time.
+The single-line fixtures miss a parser that accepts February 28 with a space
+but discards the same encounter with a newline. The multiline case must
+verify February 28 and yield a definite in-window death. The partial-month
+case must still leave the index unverified.
+
 ## Bounded patient aggregation and reporting
 
 A private audit exhausted its 2 GiB DuckDB budget during the ordered per-patient

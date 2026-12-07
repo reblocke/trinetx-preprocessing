@@ -2,6 +2,8 @@ patient,encounter,index,months,clinical,candidate,record_state,raw_lower,raw_upp
 linked_missing_field,i,2022-01-20,NO_COLUMN,,,source_unavailable,,,,source_unavailable,,,,,,,,,,,
 compact_time,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,20220228235959,IMP,F,F,HCO,1
 slash_date,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,2022/02/28,IMP,F,F,HCO,1
+multiline_start,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,"2022/02/28
+12:00:00",IMP,F,F,HCO,1
 unpadded_month,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,2022-2-28,IMP,F,F,HCO,1
 inpat,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,20220228,INPAT,F,F,HCO,1
 inpatient,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,2022-02-28T18:40:00, inpatient ,F,F,HCO,1

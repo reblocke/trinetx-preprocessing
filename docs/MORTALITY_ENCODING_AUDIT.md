@@ -85,8 +85,9 @@ when both encounter and start derivation flags are explicitly negative
 The encounter start must specify a full calendar day that agrees with the
 canonical start. The parser accepts eight-digit dates, 14-digit compact
 timestamps and complete year-first dates or timestamps recognized by DuckDB,
-including `2022/02/28` and `2022-2-28`. Exactly one observed day must
-qualify for the original patient and encounter. A bare administrative index keeps
+including `2022/02/28` and `2022-2-28`. In a quoted CSV timestamp, the time
+may appear on the next line after the complete date. Exactly one observed day
+must qualify for the original patient and encounter. A bare administrative index keeps
 its date for the window comparison. Death wholly before such an index remains
 distinguishable from death after the horizon in the paired table.
 

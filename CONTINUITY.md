@@ -41,6 +41,12 @@ and measurement imputation. No propensity models upstream. Private outputs remai
 external. Execute on the Mac mini without changing drive state.
 
 ## Key decisions
+2026-12-07 — The encounter parser accepts a newline between a complete date
+and its time in a quoted CSV field. Both accepted variants passed installed
+E2E readback for the multiline start and partial-month control. A private v3
+rebuild was compared by original key with both pinned releases and the
+preceding date-parser build. The receipts and comparison reports are private.
+
 2026-12-07 — Restored verification for complete slash-separated and unpadded
 encounter start dates. Both new source cases reproduced the prior failure
 and passed the installed E2E in both variants. Compact timestamps and partial

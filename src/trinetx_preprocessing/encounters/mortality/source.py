@@ -15,17 +15,20 @@ NEGATIVE_FLAGS = "('F','FALSE','0','NO','N')"
 
 def _raw_calendar_day(raw: str, *, encounter_start: bool = False) -> str:
     """Parse a complete captured calendar day, including compact timestamps."""
-    separated_day = "[0-9]{4}-[0-9]{2}-[0-9]{2}([T ].+)?"
     if encounter_start:
-        # Require an explicit year, month and day. DuckDB then checks the
-        # separators, calendar validity and any time, as in the encounter source.
-        separated_day = "[0-9]{4}[^0-9][0-9]{1,2}[^0-9][0-9]{1,2}.*"
+        # Require a complete date prefix. The timestamp cast validates the
+        # whole field, including a time on the next line of a quoted CSV cell.
+        date_prefix = "^[0-9]{4}[^0-9][0-9]{1,2}[^0-9][0-9]{1,2}"
+        separated_day_check = f"regexp_matches({raw}, '{date_prefix}')"
+    else:
+        gas_date = "[0-9]{4}-[0-9]{2}-[0-9]{2}([T ].+)?"
+        separated_day_check = f"regexp_full_match({raw}, '{gas_date}')"
     return f"""CASE
         WHEN regexp_full_match({raw}, '[0-9]{{8}}')
             THEN try_strptime({raw}, '%Y%m%d')::DATE
         WHEN regexp_full_match({raw}, '[0-9]{{14}}')
             THEN try_strptime({raw}, '%Y%m%d%H%M%S')::DATE
-        WHEN regexp_full_match({raw}, '{separated_day}')
+        WHEN {separated_day_check}
             THEN try_cast({raw} AS TIMESTAMP)::DATE END"""
 
 
