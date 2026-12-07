@@ -17,7 +17,7 @@ from .v3_artifacts import (
     contract,
     file_record,
 )
-from .v3_validate import CHECKS
+from .v3_validate import CHECKS, ORIGINAL_CHECKS, VALIDATION_REVISION
 
 
 class MortalityV3Summary(MortalitySummary):
@@ -84,10 +84,14 @@ def open_mortality_v3(
         "audit_manifest_sha256": receipt["audit_manifest_sha256"],
         "bundle_manifest_sha256": receipt["bundle_manifest_sha256"],
     }
+    checks = ORIGINAL_CHECKS
+    if "validation_revision" in receipt or "validation_revision" in report:
+        coherent["validation_revision"] = VALIDATION_REVISION
+        checks = CHECKS
     if (
         any(report.get(k) != v or receipt.get(k) != v for k, v in coherent.items())
         or report.get("pass") is not True
-        or report.get("checks") != list(CHECKS)
+        or report.get("checks") != list(checks)
         or report.get("validator") != manifest["implementation"]
         or receipt.get("validated_implementation_sha256")
         != manifest["implementation"]["package_code_sha256"]

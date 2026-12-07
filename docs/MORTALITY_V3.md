@@ -43,9 +43,17 @@ print(earliest[["mortality_v3_60d_lower", "mortality_v3_60d_upper"]].mean())
 Use the full joined frame for an encounter denominator. For each variant the
 earliest-index flag selects one row per patient by index date (missing last),
 then original encounter and event keys. A patient can occur in both variants.
-For a series of batches use `outcome.iter_batches(columns=columns)` inside
-the open context. The private handoff includes a runnable complete-parent
-example and expected aggregate counts.
+To stream Arrow batches, run this loop inside the `with open_mortality_v3(...)`
+block. The projection includes all four required linkage keys.
+
+```python
+batch_columns = ["variant", "patient_id", "encounter_id", "index_event_id", *columns]
+for batch in outcome.iter_batches(columns=batch_columns):
+    print(batch.num_rows)
+```
+
+The private handoff includes a runnable complete-parent example and expected
+aggregate counts.
 
 ## Outcome codebook
 
@@ -105,8 +113,14 @@ trinetx-preprocessing validate-mortality-v3 --config "$CFG" \
   --output-dir "$RUN/validation" --work-dir "$RUN/validation-work"
 ```
 
-Validation reads the saved Parquet rows, checks the accepted keys and anchor
-dates, verifies the first-index flag, and reconciles the timing tables at both
-grains. The reader requires the resulting validation receipt and its independently
-trusted hash. All empirical counts and release locations belong in the private
-handoff.
+Validation revision `2` rebuilds the evidence from the authenticated source.
+For every saved encounter, it checks the patient's death record and longitudinal
+gas and acute-care history, then checks the gas and acute-care evidence at the
+original encounter and index day. It also verifies the accepted keys, anchor
+dates, first-index flags, both horizon classifications and the audit tables at
+both grains. The report and receipt both carry `validation_revision: "2"`.
+Earlier receipts can still be opened with their original trusted hash. They
+identify the earlier parent-key, row-consistency and aggregate checks.
+
+The reader requires the validation receipt and its independently trusted hash.
+Empirical counts and release locations belong in the private handoff.

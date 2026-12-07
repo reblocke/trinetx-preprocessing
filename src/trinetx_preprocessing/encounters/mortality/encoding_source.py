@@ -9,9 +9,11 @@ from ..builder import ident, literal, sha256
 from .bundle import _check_empty, _same_rows
 from .outcomes import DEATH_RECORD_STATE, _stage_months
 from .source import (
+    NEGATIVE_FLAGS,
     _parents,
     _patient_file_inventory,
     _patient_lineage,
+    _raw_calendar_day,
     _stage_encounter_dates,
     _stage_patient_records,
 )
@@ -56,7 +58,7 @@ def _stage_gases(con, partitions):
     _route(
         con,
         "encoding_gas_records",
-        """
+        f"""
         WITH lab AS (
             SELECT l.patient_id, l.encounter_id, l.event_datetime::DATE AS day,
                    trim(l.date) AS raw_date, l.numeric_value, f.arterial, f.venous,
@@ -65,13 +67,7 @@ def _stage_gases(con, partitions):
             JOIN encoding_gas_flags f USING(source_record_id)
             SEMI JOIN mortality_scope USING(patient_id)
         ), dated AS (
-            SELECT *, CASE
-                 WHEN regexp_full_match(raw_date, '[0-9]{8}')
-                     THEN try_strptime(raw_date, '%Y%m%d')::DATE
-                 WHEN regexp_full_match(raw_date, '[0-9]{14}')
-                     THEN try_strptime(raw_date, '%Y%m%d%H%M%S')::DATE
-                 WHEN regexp_full_match(raw_date, '[0-9]{4}-[0-9]{2}-[0-9]{2}([T ].+)?')
-                     THEN try_cast(raw_date AS TIMESTAMP)::DATE END AS raw_day
+            SELECT *, {_raw_calendar_day("raw_date")} AS raw_day
             FROM lab
         )
         SELECT patient_id, encounter_id, day, arterial, venous,
@@ -80,7 +76,7 @@ def _stage_gases(con, partitions):
                     WHEN raw_day IS NULL OR day IS NULL OR raw_day<>day
                         THEN 'absent_incomplete_or_discordant_day'
                     WHEN derived IN ('T','TRUE','1','YES','Y') THEN 'explicitly_derived'
-                    WHEN derived NOT IN ('','F','FALSE','0','NO','N')
+                    WHEN derived<>'' AND derived NOT IN {NEGATIVE_FLAGS}
                         THEN 'unrecognized_derivation_flag'
                     ELSE 'measured' END AS evidence
         FROM dated

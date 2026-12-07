@@ -78,8 +78,13 @@ The gas catalog comprises LOINC 2019-8 and 32771-8 for arterial PCO₂ and
 agree with the canonical day. Explicitly derived results and unrecognized
 derivation flag values are excluded. A blank derivation flag is accepted
 for a dated numeric result. The manifest gives the number of candidate records
-by eligibility reason. A verified nonderived inpatient or emergency start also
-supplies survival evidence when available. A bare administrative index keeps
+by eligibility reason. An HCO inpatient (`IMP`, `INPAT`, `INPATIENT`) or
+emergency (`EMER`, `ED`, `EMERGENCY`) start also supplies survival evidence
+when both encounter and start derivation flags are explicitly negative
+(`F`, `FALSE`, `0`, `NO`, `N`). Case and surrounding spaces are ignored.
+An ISO calendar date or timestamp, an eight-digit date, or a 14-digit compact
+timestamp must agree with the canonical start day. Exactly one observed day
+must qualify for the original patient and encounter. A bare administrative index keeps
 its date for the window comparison. Death wholly before such an index remains
 distinguishable from death after the horizon in the paired table.
 

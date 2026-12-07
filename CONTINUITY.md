@@ -41,6 +41,16 @@ and measurement imputation. No propensity models upstream. Private outputs remai
 external. Execute on the Mac mini without changing drive state.
 
 ## Key decisions
+2026-12-07 — The investigator requested fixes for the five PR31 review findings
+and a private comparison of the corrected v3 classifications at every original
+key. The installed revision 2 validator rejected an exchange of patient
+evidence and classifications that had passed the original validator. The four
+installed mortality E2Es and pinned artifact readbacks passed. The private
+rebuild used the original release configuration. Both variants passed
+source-key validation, complete-key comparison and receipt-pinned readback.
+The aggregate transitions, denominators, source eligibility counts, corrected
+wheel and release receipt are in the private comparison handoff.
+
 2026-12-06 — The owner approved mortality v3 as a joinable, opt-in companion
 using the frozen encoding audit rules. Delivery includes private keyed output,
 per-variant readback, a pinned analyst example, and merge after checks. See

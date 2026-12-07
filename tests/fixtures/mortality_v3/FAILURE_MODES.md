@@ -34,3 +34,15 @@ its encounters under both variants. A is counted once in each patient denominato
   or validation pin, altered Parquet bytes, and stale source lineage exercise
   independent identity and population failures. Fresh joined rows must retain
   the parent's original fields, order, and repeated identifiers.
+- Blank and invalid both have one emergency index on March 1, 2022 in each
+  variant. Blank has a captured empty death field and bounds [0,0]. Invalid
+  has a malformed token and bounds [0,1]. Exchange all their evidence and
+  outcomes in both variants, keeping the original keys and updating file
+  hashes. Every unkeyed audit stratum and every within-row calculation still
+  agrees. The existing corrupt-state and first-index checks cannot detect this
+  exchange. The validation CLI must reject it using fresh original-key source
+  evidence and must not publish a receipt.
+- The original unversioned receipt and report identify seven completed checks.
+  Revision 2 must identify the additional keyed-source check in its report.
+  The reader must reject a rehashed revision 2 receipt paired with the
+  original check list, and must still open a separately pinned original pair.

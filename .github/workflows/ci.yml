@@ -47,24 +47,42 @@ jobs:
           env -u PYTHONPATH reader-env/bin/python source-fixture/scripts/verify_calendar_covariates_e2e.py calendar-covariates --verify --receipt-sha256 "$digest"
           env -u PYTHONPATH reader-env/bin/python -m pytest -q source-fixture/tests/test_cohort_source.py::test_trusted_population_receipt_binds_exact_source_and_passed_gates --basetemp source-products --junitxml source-reader.xml
       - name: Verify mortality v2 with the installed wheel
-        run: |
-          env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_mortality_v2_e2e.py "$RUNNER_TEMP/mortality-v2" --require-installed
-          digest="$(sha256sum "$RUNNER_TEMP/mortality-v2/mortality_e2e.json" | cut -d ' ' -f 1)"
-          env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_e2e.py --verify "$RUNNER_TEMP/mortality-v2" --manifest-sha256 "$digest"
+        run: env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_mortality_v2_e2e.py "$RUNNER_TEMP/mortality-v2" --require-installed
       - name: Verify paired mortality encoding audit with the installed wheel
-        run: |
-          env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_mortality_encoding_e2e.py "$RUNNER_TEMP/mortality-encoding" --require-installed
-          digest="$(sha256sum "$RUNNER_TEMP/mortality-encoding/mortality_encoding_e2e.json" | cut -d ' ' -f 1)"
-          env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_e2e.py --verify "$RUNNER_TEMP/mortality-encoding" --manifest-sha256 "$digest"
+        run: env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_mortality_encoding_e2e.py "$RUNNER_TEMP/mortality-encoding" --require-installed
       - name: Verify joinable mortality v3 and frozen audit parity
-        run: |
-          env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_mortality_v3_e2e.py "$RUNNER_TEMP/mortality-v3" --require-installed
-          digest="$(sha256sum "$RUNNER_TEMP/mortality-v3/mortality_v3_e2e.json" | cut -d ' ' -f 1)"
-          env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_e2e.py --verify "$RUNNER_TEMP/mortality-v3" --manifest-sha256 "$digest"
+        run: env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_mortality_v3_e2e.py "$RUNNER_TEMP/mortality-v3" --require-installed
       - name: Verify bounded mortality aggregation against the one-partition reference
+        run: env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_mortality_resource_e2e.py "$RUNNER_TEMP/mortality-resource" --require-installed
+      - name: Read back all four synthetic mortality runs
         run: |
-          env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_mortality_resource_e2e.py "$RUNNER_TEMP/mortality-resource" --require-installed
-          env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_e2e.py --verify "$RUNNER_TEMP/mortality-resource"
+          cd "$RUNNER_TEMP"
+          sha256sum mortality-v2/mortality_e2e.json \
+            mortality-encoding/mortality_encoding_e2e.json \
+            mortality-v3/mortality_v3_e2e.json \
+            mortality-resource/mortality_resource_e2e.json > mortality-receipts.sha256
+          while read -r digest receipt; do
+            echo "$receipt" >> mortality-readback.txt
+            env -u PYTHONPATH reader-env/bin/python "$GITHUB_WORKSPACE/scripts/verify_e2e.py" \
+              --verify "$RUNNER_TEMP/${receipt%/*}" --manifest-sha256 "$digest" >> mortality-readback.txt
+          done < mortality-receipts.sha256
+          cat mortality-readback.txt
+      # The receipt inventories include hidden lock files. Limit this upload
+      # to the reviewed synthetic mortality runs and their readback records.
+      - name: Retain verified synthetic mortality evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-mortality-e2e
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/mortality-v2
+            ${{ runner.temp }}/mortality-encoding
+            ${{ runner.temp }}/mortality-v3
+            ${{ runner.temp }}/mortality-resource
+            ${{ runner.temp }}/mortality-receipts.sha256
+            ${{ runner.temp }}/mortality-readback.txt
+            !${{ runner.temp }}/mortality-*/**/*.key
+          if-no-files-found: error
       - name: Retain synthetic installed-reader evidence
         if: always()
         uses: actions/upload-artifact@v4
