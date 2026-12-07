@@ -57,6 +57,20 @@ parent/source validation or private C4 acceptance.
 
 ## Retained E2E artifact
 
+### Mortality encoding audit
+
+Use the [hand-calculated cases](../tests/fixtures/mortality_encoding/) to verify
+calendar boundaries, patient and encounter denominators, numeric gas linkage,
+death-record provenance and paired 60- and 90-day timing. In the installed
+wheel environment, use a fresh external output directory for the evidence.
+
+```sh
+python scripts/verify_mortality_encoding_e2e.py "$EVIDENCE" --require-installed
+python scripts/verify_e2e.py --verify "$EVIDENCE" --manifest-sha256 "$DIGEST"
+```
+
+`DIGEST` is the trusted SHA-256 of `mortality_encoding_e2e.json`.
+
 ### Mortality v2 companion
 
 The hand-authored [calendar and coverage fixtures](../tests/fixtures/mortality_v2/)

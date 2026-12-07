@@ -2,9 +2,20 @@
 
 Record decisions that affect behavior, reproducibility, or maintainability.
 
+## 2026-12-06 — Comparing death-month encodings against recorded blood gas days
+
+The investigator approved an opt-in diagnostic comparing two candidate months
+of death on the same accepted patients and encounters. The documented
+following-month convention is a hypothesis for this comparison. A dated
+numeric arterial or venous PCO₂ measurement supplies evidence of survival
+through that calendar day, allowing death later the same day. Unknown timing
+and contradictory records stay visible at each horizon. Scientific adoption
+of an encoding remains a separate decision. See the
+[diagnostic specification](MORTALITY_ENCODING_AUDIT.md).
+
 ## 2026-12-06 — Opt-in mortality v2
 
-The investigator confirmed that the source death month rounds forward. Infer the
+The original companion implements the documented forward-rounding convention. Infer the
 preceding calendar month for the separate companion, retain unresolved chronology
 conflicts, and preserve historical mortality fields and previously accepted releases.
 The accepted qualifying-event day defines day zero. For an unverified index, use

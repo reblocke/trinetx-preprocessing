@@ -36,7 +36,9 @@ and [shared-reader delivery](SHARED_READER_MIGRATION.md) for verification bounda
 ### Opt-in mortality v2
 
 The [mortality companion](MORTALITY_V2_CONTRACT.md) has its own contract and
-engineering receipts. Investigator assessment of empirical conflicts and
+engineering receipts. A separate [encoding audit](MORTALITY_ENCODING_AUDIT.md) compares
+the recorded month with its preceding month using measured blood gas days.
+Investigator assessment of empirical conflicts and
 study-specific adoption are separate gates. Existing products retain their
 original identities and scientific scope.
 

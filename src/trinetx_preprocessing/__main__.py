@@ -13,6 +13,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments and arguments[0] in {
         "audit-mortality-source",
+        "audit-mortality-encoding",
         "build-mortality-v2",
         "validate-mortality-v2",
     }:

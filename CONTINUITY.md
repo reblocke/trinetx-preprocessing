@@ -41,6 +41,12 @@ and measurement imputation. No propensity models upstream. Private outputs remai
 external. Execute on the Mac mini without changing drive state.
 
 ## Key decisions
+2026-12-06 — The investigator authorized a separate diagnostic comparing
+reported-month and preceding-month encodings against measured arterial and
+venous PCO₂ dates. Each accepted variant retains its full population, with
+patient and encounter comparisons for both horizons. See the
+[diagnostic specification](docs/MORTALITY_ENCODING_AUDIT.md).
+
 2026-12-06 — The investigator approved mortality v2 as a separate opt-in
 companion using following-month rounding and the accepted qualifying-event day.
 Retain proven positives under incomplete documented coverage and use timing

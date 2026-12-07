@@ -51,6 +51,11 @@ jobs:
           env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_mortality_v2_e2e.py "$RUNNER_TEMP/mortality-v2" --require-installed
           digest="$(sha256sum "$RUNNER_TEMP/mortality-v2/mortality_e2e.json" | cut -d ' ' -f 1)"
           env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_e2e.py --verify "$RUNNER_TEMP/mortality-v2" --manifest-sha256 "$digest"
+      - name: Verify paired mortality encoding audit with the installed wheel
+        run: |
+          env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_mortality_encoding_e2e.py "$RUNNER_TEMP/mortality-encoding" --require-installed
+          digest="$(sha256sum "$RUNNER_TEMP/mortality-encoding/mortality_encoding_e2e.json" | cut -d ' ' -f 1)"
+          env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_e2e.py --verify "$RUNNER_TEMP/mortality-encoding" --manifest-sha256 "$digest"
       - name: Verify bounded mortality aggregation against the one-partition reference
         run: |
           env -u PYTHONPATH "$RUNNER_TEMP/reader-env/bin/python" scripts/verify_mortality_resource_e2e.py "$RUNNER_TEMP/mortality-resource" --require-installed

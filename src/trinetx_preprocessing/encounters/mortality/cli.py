@@ -21,6 +21,10 @@ def main(command: str, argv: list[str]) -> int:
         validate_mortality_v2(args.config, args.bundle, args.output_dir, args.work_dir)
         receipt_hash = sha256(args.output_dir / "receipt.json")
         print(f"mortality_validation_receipt_sha256={receipt_hash}")
+    elif command == "audit-mortality-encoding":
+        from .encoding_source import audit_mortality_encoding
+
+        audit_mortality_encoding(args.config, args.output_dir, args.work_dir)
     elif command == "build-mortality-v2":
         build_mortality_v2(args.config, args.output_dir, args.work_dir)
     else:

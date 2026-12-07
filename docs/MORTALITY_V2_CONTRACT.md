@@ -75,7 +75,11 @@ with open_mortality_v2(
 
 ## Interpretation and study handoff
 
-**Suggested methods wording.** We evaluated recorded death from the qualifying clinical event through day 60, inclusive. The reported death month represents the following calendar month. We reconstructed the preceding month and narrowed its feasible dates using credited evidence of survival, allowing death on the same day. We report the definite and possible proportions and the mean probability under a uniform distribution over feasible calendar days. These bounds quantify timing uncertainty among captured deaths. Incomplete ascertainment can also affect mortality estimates.
+The [encoding audit](MORTALITY_ENCODING_AUDIT.md) tests whether the documented
+rounding convention is compatible with observed survival in a given extract.
+The example wording below describes the original companion specification.
+
+**Suggested methods wording.** We evaluated recorded death from the qualifying clinical event through day 60, inclusive. We interpreted the reported value under the documented following-month convention. We reconstructed the preceding month and narrowed its feasible dates using credited evidence of survival, allowing death on the same day. We report the definite and possible proportions and the mean probability under a uniform distribution over feasible calendar days. These bounds quantify timing uncertainty among captured deaths. Incomplete ascertainment can also affect mortality estimates.
 
 The private reconciliation displays the historical first-day rule and captured-day timing side by side even when fixed-window risk is unavailable. The clinical date coverage table counts distinct patients with a staged date for each candidate or verified role, within each variant. Its ranges summarize the staged dates, which include patient/domain maxima. Review evaluable counts, unique patients, repeated encounters, source capture and candidate/verified chronology conflicts. Use fixed denominators within each sensitivity scenario. The conflict-uncertain scenario includes otherwise covered contradictions at the two extremes. Between-group differences use opposite group assignments as well as both groups at the same extreme. A timing bound is distinct from a sampling confidence interval. No acceptable conflict-rate threshold has been established.
 
