@@ -38,7 +38,11 @@ and [shared-reader delivery](SHARED_READER_MIGRATION.md) for verification bounda
 [Mortality v3](MORTALITY_V3.md) exports the gas-informed paired timing states
 and combined 60- and 90-day captured-event bounds on accepted encounter keys.
 Its validator compares the saved rows with the accepted parent and a previously
-authenticated encoding audit before issuing the reader receipt.
+authenticated encoding audit before issuing the reader receipt. The installed
+reader has synthetic keyed qualification. The private release configuration
+identifies the data bundle, parent and audit, and separately pins the validator
+receipt. Use this configuration for study work; implementation revisions alone
+do not identify a data release.
 
 ### Opt-in mortality v2
 

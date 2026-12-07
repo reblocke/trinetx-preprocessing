@@ -46,6 +46,14 @@ using the frozen encoding audit rules. Delivery includes private keyed output,
 per-variant readback, a pinned analyst example, and merge after checks. See
 [the v3 contract](docs/MORTALITY_V3.md).
 
+The installed v3 producer, validator and join passed the frozen keyed E2E.
+The private builder issued the complete partition inventory. Direct readback
+of the saved primary indicators reproduced the trusted audit bounds for both
+horizons, both variants and both denominators. A release handoff uses the
+independently pinned v3 validation receipt, merged installation and complete
+parent joins. The receipt and analyst instructions are held outside Git.
+
+
 2026-12-06 — The investigator authorized a separate diagnostic comparing
 reported-month and preceding-month encodings against measured arterial and
 venous PCO₂ dates. Each accepted variant retains its full population, with
