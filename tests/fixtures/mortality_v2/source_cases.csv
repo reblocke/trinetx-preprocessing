@@ -1,0 +1,2 @@
+patient,encounter,index,months,clinical,candidate,record_state,raw_lower,raw_upper,bound,state,lower,upper,probability,midpoint,survival
+linked_missing_field,i,2022-01-20,NO_COLUMN,,,source_unavailable,,,,source_unavailable,,,,,

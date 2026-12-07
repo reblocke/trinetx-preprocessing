@@ -1,0 +1,7 @@
+cutoff,patient,state,lower,upper,probability,midpoint
+2022-03-01,feb,definite_in_window,1,1,1,1
+2022-02-20,feb,incomplete_horizon,,,,
+2022-03-01,none,incomplete_horizon,,,,
+,none,unknown_horizon,,,,
+,feb,unknown_horizon,,,,
+2022-03-21,none,no_record_survival_unconfirmed,0,0,0,0

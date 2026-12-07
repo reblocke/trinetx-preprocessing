@@ -2,6 +2,38 @@
 
 Record decisions that affect behavior, reproducibility, or maintainability.
 
+## 2026-12-06 — Release a separate joinable mortality v3
+
+The investigator selected the gas-informed 60- and 90-day captured-death
+measure for a versioned, opt-in release. Preserve each original encounter and
+both candidate month interpretations. Distinguish possible dates from unresolved
+contradictions, even when both span the same sensitivity bounds. The frozen
+private encoding audit and original accepted parent anchor release verification.
+See the [v3 contract and analyst example](MORTALITY_V3.md).
+
+## 2026-12-06 — Comparing death-month encodings against recorded blood gas days
+
+The investigator approved an opt-in diagnostic comparing two candidate months
+of death on the same accepted patients and encounters. The documented
+following-month convention is a hypothesis for this comparison. A dated
+numeric arterial or venous PCO₂ measurement supplies evidence of survival
+through that calendar day, allowing death later the same day. Unknown timing
+and contradictory records stay visible at each horizon. Scientific adoption
+of an encoding remains a separate decision. See the
+[diagnostic specification](MORTALITY_ENCODING_AUDIT.md).
+
+## 2026-12-06 — Opt-in mortality v2
+
+The original companion implements the documented forward-rounding convention. Infer the
+preceding calendar month for the separate companion, retain unresolved chronology
+conflicts, and preserve historical mortality fields and previously accepted releases.
+The accepted qualifying-event day defines day zero. For an unverified index, use
+timing that can be established independently. If coverage ends before a horizon,
+retain a definite positive wholly within documented coverage. An unknown cutoff
+leaves fixed-window estimates missing. The investigator authorized a bounded
+private reconciliation on authenticated local inputs. Clinical adoption requires
+separate investigator review. See the [contract](MORTALITY_V2_CONTRACT.md).
+
 ## 2026-10-03: Narrow calendar-day return repair
 
 The owner approved return audit revision 2 and clarified that derived dates or

@@ -1,0 +1,5 @@
+patient,index_day,reported_month,horizon,prior_state,prior_uniform,reported_state,reported_uniform,union_lower,union_upper
+G,2022-01-20,202204,60,possible,21/31,after,0,0,1
+G,2022-01-20,202204,90,definite,1,possible,20/30,0,1
+H,2022-01-31,202205,60,possible,1/30,after,0,0,1
+H,2022-01-31,202205,90,definite,1,possible,1/31,0,1

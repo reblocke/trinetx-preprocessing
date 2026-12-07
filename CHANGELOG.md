@@ -6,6 +6,8 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
 
 ## [Unreleased]
 ### Added
+- Added [joinable mortality v3](docs/MORTALITY_V3.md) for captured 60- and 90-day death timing, with a paired [encoding audit](docs/MORTALITY_ENCODING_AUDIT.md), authenticated validation and Python join.
+- Added an opt-in [mortality v2 companion](docs/MORTALITY_V2_CONTRACT.md) with recorded-death timing bounds, source reconciliation and a separately pinned reader.
 - Added one canonical `trinetx_preprocessed.duckdb` containing the historical
   534-column observations, source-faithful additive elements, catalog/rule
   membership, observability, provenance, quality summaries, and 36 exact

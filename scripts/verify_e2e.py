@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import platform
+import runpy
 import shutil
 import subprocess
 import sys
@@ -117,6 +118,19 @@ def products_retained(products: dict) -> bool:
 
 
 def verify(root: Path, expected_hash: str | None = None) -> dict:
+    if (root / "mortality_v3_e2e.json").is_file():
+        runner = runpy.run_path(str(ROOT / "scripts/verify_mortality_v3_e2e.py"))
+        return runner["verify"](root, expected_hash)
+    if (root / "mortality_encoding_e2e.json").is_file():
+        runner = runpy.run_path(str(ROOT / "scripts/verify_mortality_encoding_e2e.py"))
+        return runner["verify"](root, expected_hash)
+    if (root / "mortality_resource_e2e.json").is_file():
+        from verify_mortality_resource_e2e import verify as verify_resource
+
+        return verify_resource(root, expected_hash)
+    if (root / "mortality_e2e.json").is_file():
+        runner = runpy.run_path(str(ROOT / "scripts/verify_mortality_v2_e2e.py"))
+        return runner["verify"](root, expected_hash)
     if not (root / MANIFEST).exists() and (root / "e2e.json").is_file():
         path = root / "e2e.json"
         if expected_hash and sha256(path) != expected_hash:

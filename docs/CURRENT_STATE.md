@@ -33,6 +33,26 @@ unavailable. No new export is required by this closeout. Monolith compatibility
 adoption remains with its active owner task. See [audit corrections](AUDIT_CORRECTIONS.md)
 and [shared-reader delivery](SHARED_READER_MIGRATION.md) for verification boundaries.
 
+### Joinable mortality v3
+
+[Mortality v3](MORTALITY_V3.md) exports the gas-informed paired timing states
+and combined 60- and 90-day captured-event bounds on accepted encounter keys.
+Its validator compares the saved rows with the accepted parent and a previously
+authenticated encoding audit before issuing the reader receipt. The installed
+reader has synthetic keyed qualification. The private release configuration
+identifies the data bundle, parent and audit, and separately pins the validator
+receipt. Use this configuration for study work; implementation revisions alone
+do not identify a data release.
+
+### Opt-in mortality v2
+
+The [mortality companion](MORTALITY_V2_CONTRACT.md) has its own contract and
+engineering receipts. A separate [encoding audit](MORTALITY_ENCODING_AUDIT.md) compares
+the recorded month with its preceding month using measured blood gas days.
+Investigator assessment of empirical conflicts and
+study-specific adoption are separate gates. Existing products retain their
+original identities and scientific scope.
+
 ## Historical split and qualification record
 
 Updated 2026-10-03. Python encounter preprocessing is implemented here. The

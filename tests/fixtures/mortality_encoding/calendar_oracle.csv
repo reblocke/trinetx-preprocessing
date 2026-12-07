@@ -1,0 +1,8 @@
+patient,encounter,variant_membership,reported_month,origin,index_day,gas_on_index,index_gap,prior_days_after_end,reported_days_after_end
+A,i,FULL_AND_AFTER,202403,EHR,2024-02-29,arterial,1,0,-31
+A,j,FULL_ONLY,202403,EHR,2024-03-01,venous,0,1,-30
+B,i,FULL_AND_AFTER,202401,REGISTRY,2024-01-31,venous,0,31,0
+C,i,FULL_AND_AFTER,202201,REGISTRY,2022-03-31,arterial,-2,90,59
+D,i,FULL_AND_AFTER,202301,MIXED,2022-11-30,,2,-31,-62
+E,i,FULL_AND_AFTER,202204,EHR,2022-04-10,,0,10,-20
+F,i,FULL_AND_AFTER,202204,EHR,2022-02-28,,2,-31,-61

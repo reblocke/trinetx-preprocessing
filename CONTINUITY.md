@@ -41,6 +41,39 @@ and measurement imputation. No propensity models upstream. Private outputs remai
 external. Execute on the Mac mini without changing drive state.
 
 ## Key decisions
+2026-12-06 — The owner approved mortality v3 as a joinable, opt-in companion
+using the frozen encoding audit rules. Delivery includes private keyed output,
+per-variant readback, a pinned analyst example, and merge after checks. See
+[the v3 contract](docs/MORTALITY_V3.md).
+
+The installed v3 producer, validator and join passed the frozen keyed E2E.
+The private builder issued the complete partition inventory. Direct readback
+of the saved primary indicators reproduced the trusted audit bounds for both
+horizons, both variants and both denominators. A release handoff uses the
+independently pinned v3 validation receipt, merged installation and complete
+parent joins. The receipt and analyst instructions are held outside Git.
+
+
+2026-12-06 — The investigator authorized a separate diagnostic comparing
+reported-month and preceding-month encodings against measured arterial and
+venous PCO₂ dates. Each accepted variant retains its full population, with
+patient and encounter comparisons for both horizons. See the
+[diagnostic specification](docs/MORTALITY_ENCODING_AUDIT.md).
+
+The installed encoding CLI passed the hand-authored calendar and horizon
+oracles across partition counts. Independent readback of the private audit
+reconciled the accepted populations, original index-month chronology, direct
+PCO₂-code patient counts and paired window bounds in both variants. The
+investigator interpretation and verifiable input/output identities are held in
+the private handoff. Adoption of mortality labels is an investigator decision.
+
+
+2026-12-06 — The investigator approved mortality v2 as a separate opt-in
+companion using following-month rounding and the accepted qualifying-event day.
+Retain proven positives under incomplete documented coverage and use timing
+that is independently evaluable when index provenance is uncertain. A bounded
+private input reconciliation is authorized. See [the contract](docs/MORTALITY_V2_CONTRACT.md).
+
 The owner explicitly approved merge, reauthentication and the reviewed pin
 update on 2026-10-17. PR28 merged at `751d794`; its complete tree equals qualified
 `327c6ac`. The rebuilt wheel matches the hosted wheel and all 122 package modules
@@ -298,6 +331,17 @@ RESEARCH FAST was physically absent at the last disk check; private work uses
 an encrypted fallback volume. The historical private bundle remains immutable.
 
 ## Done
+2026-12-06 — The mortality v2 source, CLI, independently frozen synthetic
+oracle, manifest-pinned reader and installed-wheel readback were implemented.
+A governed candidate exceeded its 2 GiB cap during ordered patient aggregation.
+The revised patient-partitioned classifier and report passed an independently
+checked 250,000-patient synthetic stress run with a 128 MiB DuckDB limit. The
+authorized private reconciliation completed under the original cap. Independent
+readback verified its report inventory and reconciled both accepted variants.
+The investigator packet and input identities remain external. Both hosted CI
+jobs, the 602-test local suite, and installed reader gates passed. Empirical
+conflict adjudication and formal study adoption require investigator decisions.
+
 Implementation, 10 focused encounter checks, relocated GLP-1 fixtures, bounded
 review, lint/format and layout checks complete. All 92 extracted legacy
 function/class ASTs match their accepted originals. Reference port untouched.

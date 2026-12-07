@@ -57,6 +57,66 @@ parent/source validation or private C4 acceptance.
 
 ## Retained E2E artifact
 
+### Joinable mortality v3
+
+The [v3 oracle](../tests/fixtures/mortality_v3/) records hand-calculated keyed
+expectations for inclusive 60- and 90-day outcomes. The installed E2E builds,
+validates and opens a bundle, exercises the complete-parent join and checks
+that source, audit and product mismatches fail validation.
+
+```sh
+python scripts/verify_mortality_v3_e2e.py "$EVIDENCE" --require-installed
+python scripts/verify_e2e.py --verify "$EVIDENCE" --manifest-sha256 "$DIGEST"
+```
+
+`DIGEST` is the separately retained SHA-256 of `mortality_v3_e2e.json`.
+Private release verification additionally reconciles the saved product with
+both accepted parent variants and the frozen encoding audit.
+
+### Mortality encoding audit
+
+Use the [hand-calculated cases](../tests/fixtures/mortality_encoding/) to verify
+calendar boundaries, patient and encounter denominators, numeric gas linkage,
+death-record provenance and paired 60- and 90-day timing. In the installed
+wheel environment, use a fresh external output directory for the evidence.
+
+```sh
+python scripts/verify_mortality_encoding_e2e.py "$EVIDENCE" --require-installed
+python scripts/verify_e2e.py --verify "$EVIDENCE" --manifest-sha256 "$DIGEST"
+```
+
+`DIGEST` is the trusted SHA-256 of `mortality_encoding_e2e.json`.
+
+### Mortality v2 companion
+
+The hand-authored [calendar and coverage fixtures](../tests/fixtures/mortality_v2/)
+precede the implementation. The mortality runner exercises both accepted variants,
+the private-audit interface on synthetic data, the validator, and the pinned
+reader. Run in a fresh directory, then use the independently retained receipt
+digest for readback.
+
+```bash
+uv run --locked python scripts/verify_mortality_v2_e2e.py /external/new-mortality-e2e
+uv run --locked python scripts/verify_e2e.py --verify /external/new-mortality-e2e \
+  --manifest-sha256 <trusted-synthetic-receipt-digest>
+```
+
+For an installed run, invoke the same scripts with a noneditable wheel’s
+interpreter, remove `PYTHONPATH`, and pass `--require-installed` to the first
+command. The legacy E2E and installed encounter and return readers remain
+independent regression checks. Private receipts and empirical findings are
+reviewed separately under the [mortality contract](MORTALITY_V2_CONTRACT.md).
+
+The separate bounded-resource E2E runs the builder and audit with one partition
+and with multiple lower-memory partitions. Its repeated synthetic patients
+have independent expected numerators, denominators and distinct-patient counts
+for both variants. The verifier compares complete aggregate reports and outcomes.
+
+```bash
+uv run --locked python scripts/verify_mortality_resource_e2e.py /external/new-resource-e2e
+uv run --locked python scripts/verify_e2e.py --verify /external/new-resource-e2e
+```
+
 ### Calendar covariate mapping
 
 The separate mapping E2E retains the 11-key source-to-Parquet/reader oracle and
