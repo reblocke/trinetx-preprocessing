@@ -13,14 +13,19 @@ from ..returns_v2 import ACUTE_TYPES
 NEGATIVE_FLAGS = "('F','FALSE','0','NO','N')"
 
 
-def _raw_calendar_day(raw: str) -> str:
+def _raw_calendar_day(raw: str, *, encounter_start: bool = False) -> str:
     """Parse a complete captured calendar day, including compact timestamps."""
+    separated_day = "[0-9]{4}-[0-9]{2}-[0-9]{2}([T ].+)?"
+    if encounter_start:
+        # Require an explicit year, month and day. DuckDB then checks the
+        # separators, calendar validity and any time, as in the encounter source.
+        separated_day = "[0-9]{4}[^0-9][0-9]{1,2}[^0-9][0-9]{1,2}.*"
     return f"""CASE
         WHEN regexp_full_match({raw}, '[0-9]{{8}}')
             THEN try_strptime({raw}, '%Y%m%d')::DATE
         WHEN regexp_full_match({raw}, '[0-9]{{14}}')
             THEN try_strptime({raw}, '%Y%m%d%H%M%S')::DATE
-        WHEN regexp_full_match({raw}, '[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}([T ].+)?')
+        WHEN regexp_full_match({raw}, '{separated_day}')
             THEN try_cast({raw} AS TIMESTAMP)::DATE END"""
 
 
@@ -61,8 +66,8 @@ def _stage_encounter_dates(con):
                    upper(trim(derived_by_TriNetX)) IN {NEGATIVE_FLAGS} AND
                    upper(trim(start_date_derived_by_TriNetX)) IN {NEGATIVE_FLAGS} AND
                    start_timestamp_precision IN ('date_only','timestamp') AND
-                   {_raw_calendar_day("trim(start_date)")} = start_datetime::DATE
-                       AS observed
+                   {_raw_calendar_day("trim(start_date)", encounter_start=True)}
+                       = start_datetime::DATE AS observed
             FROM source_encounter s SEMI JOIN mortality_scope USING(patient_id)
             WHERE s.encounter_id IS NOT NULL
         )

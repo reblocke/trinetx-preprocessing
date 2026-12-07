@@ -39,6 +39,12 @@ day when the index is verified. An unverified index leaves the death interval
 crossing the index date and the window unresolved. A February index on day
 one separately checks that a partial month cannot supply an observed day.
 
+A parser requiring two-digit, hyphen-separated month and day fields can
+discard complete encounter days that the canonical source parsed. The earlier
+cases miss both slash-separated dates and unpadded months. For each spelling
+of February 28, the original patient and encounter must have a verified index
+and a definite in-window death on February 28.
+
 ## Bounded patient aggregation and reporting
 
 A private audit exhausted its 2 GiB DuckDB budget during the ordered per-patient
