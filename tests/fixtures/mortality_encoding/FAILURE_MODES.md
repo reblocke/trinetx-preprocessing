@@ -34,3 +34,10 @@ same records or verify patient counts and longitudinal gas evidence.
 - Different hash bucket counts, accepted-parent order, or output reuse must
   never change counts or permit overwriting retained evidence. The private
   reporting surface cannot expose original patient, encounter, or source row IDs.
+- In the supplementary horizon oracle each patient has a single measured gas
+  on the index. The intervals for G are March 1–31 and April 1–30. The
+  60th and 90th day after January 20 are March 21 and April 20. H's January
+  31 index puts day 60 on April 1 and day 90 on May 1. Dropping an inclusive
+  endpoint converts an uncertain death into a zero; equating the reported
+  month with an exact death day can turn uncertainty into a one. The union
+  allows either month without assigning a probability to either convention.
