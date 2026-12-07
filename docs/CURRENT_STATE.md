@@ -33,6 +33,13 @@ unavailable. No new export is required by this closeout. Monolith compatibility
 adoption remains with its active owner task. See [audit corrections](AUDIT_CORRECTIONS.md)
 and [shared-reader delivery](SHARED_READER_MIGRATION.md) for verification boundaries.
 
+### Joinable mortality v3
+
+[Mortality v3](MORTALITY_V3.md) exports the gas-informed paired timing states
+and combined 60- and 90-day captured-event bounds on accepted encounter keys.
+Its validator compares the saved rows with the accepted parent and a previously
+authenticated encoding audit before issuing the reader receipt.
+
 ### Opt-in mortality v2
 
 The [mortality companion](MORTALITY_V2_CONTRACT.md) has its own contract and

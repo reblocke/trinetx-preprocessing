@@ -13,7 +13,7 @@ uv run --locked trinetx-preprocessing audit-mortality-encoding \
 Use a fresh external private output directory and disjoint external work
 directory. Include the authenticated raw patient files for death-origin
 comparisons. The output is an aggregate investigator report, accompanying
-tables and a hash inventory. The audit exports no patient or encounter keys.
+tables and a hash inventory. For encounter-keyed variables under these same rules, use the [mortality v3 companion](MORTALITY_V3.md).
 
 ## What the two intervals mean
 

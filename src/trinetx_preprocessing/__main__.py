@@ -16,6 +16,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "audit-mortality-encoding",
         "build-mortality-v2",
         "validate-mortality-v2",
+        "build-mortality-v3",
+        "validate-mortality-v3",
     }:
         from .encounters.mortality.cli import main as mortality_main
 

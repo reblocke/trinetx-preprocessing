@@ -41,6 +41,11 @@ and measurement imputation. No propensity models upstream. Private outputs remai
 external. Execute on the Mac mini without changing drive state.
 
 ## Key decisions
+2026-12-06 — The owner approved mortality v3 as a joinable, opt-in companion
+using the frozen encoding audit rules. Delivery includes private keyed output,
+per-variant readback, a pinned analyst example, and merge after checks. See
+[the v3 contract](docs/MORTALITY_V3.md).
+
 2026-12-06 — The investigator authorized a separate diagnostic comparing
 reported-month and preceding-month encodings against measured arterial and
 venous PCO₂ dates. Each accepted variant retains its full population, with

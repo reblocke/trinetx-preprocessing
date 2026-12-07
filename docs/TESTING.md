@@ -57,6 +57,22 @@ parent/source validation or private C4 acceptance.
 
 ## Retained E2E artifact
 
+### Joinable mortality v3
+
+The [v3 oracle](../tests/fixtures/mortality_v3/) records hand-calculated keyed
+expectations for inclusive 60- and 90-day outcomes. The installed E2E builds,
+validates and opens a bundle, exercises the complete-parent join and checks
+that source, audit and product mismatches fail validation.
+
+```sh
+python scripts/verify_mortality_v3_e2e.py "$EVIDENCE" --require-installed
+python scripts/verify_e2e.py --verify "$EVIDENCE" --manifest-sha256 "$DIGEST"
+```
+
+`DIGEST` is the separately retained SHA-256 of `mortality_v3_e2e.json`.
+Private release verification additionally reconciles the saved product with
+both accepted parent variants and the frozen encoding audit.
+
 ### Mortality encoding audit
 
 Use the [hand-calculated cases](../tests/fixtures/mortality_encoding/) to verify

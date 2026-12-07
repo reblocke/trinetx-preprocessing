@@ -2,6 +2,15 @@
 
 Record decisions that affect behavior, reproducibility, or maintainability.
 
+## 2026-12-06 — Release a separate joinable mortality v3
+
+The investigator selected the gas-informed 60- and 90-day captured-death
+measure for a versioned, opt-in release. Preserve each original encounter and
+both candidate month interpretations. Distinguish possible dates from unresolved
+contradictions, even when both span the same sensitivity bounds. The frozen
+private encoding audit and original accepted parent anchor release verification.
+See the [v3 contract and analyst example](MORTALITY_V3.md).
+
 ## 2026-12-06 — Comparing death-month encodings against recorded blood gas days
 
 The investigator approved an opt-in diagnostic comparing two candidate months
