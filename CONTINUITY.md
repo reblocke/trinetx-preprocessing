@@ -47,6 +47,14 @@ venous PCO₂ dates. Each accepted variant retains its full population, with
 patient and encounter comparisons for both horizons. See the
 [diagnostic specification](docs/MORTALITY_ENCODING_AUDIT.md).
 
+The installed encoding CLI passed the hand-authored calendar and horizon
+oracles across partition counts. Independent readback of the private audit
+reconciled the accepted populations, original index-month chronology, direct
+PCO₂-code patient counts and paired window bounds in both variants. The
+investigator interpretation and verifiable input/output identities are held in
+the private handoff. Adoption of mortality labels is an investigator decision.
+
+
 2026-12-06 — The investigator approved mortality v2 as a separate opt-in
 companion using following-month rounding and the accepted qualifying-event day.
 Retain proven positives under incomplete documented coverage and use timing
