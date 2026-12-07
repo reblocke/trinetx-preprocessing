@@ -8,10 +8,17 @@ import duckdb
 
 from .report import _DAY_UNITS, _export, _partial, _pool
 
-_HORIZONS = (60, 90)
+HORIZONS = (60, 90)
 
 
-def _bucket_units(con: duckdb.DuckDBPyConnection, bucket: int) -> None:
+def stage_comparison_units(
+    con: duckdb.DuckDBPyConnection, bucket: int, *, encounter_rows_only: bool = False
+) -> None:
+    grains = (
+        "(VALUES ('encounter'))"
+        if encounter_rows_only
+        else "(VALUES ('encounter'), ('patient'))"
+    )
     # Each patient appears in exactly one hash bucket, even across both variants.
     con.execute(f"""
         CREATE OR REPLACE TEMP TABLE encoding_unit AS
@@ -69,7 +76,7 @@ def _bucket_units(con: duckdb.DuckDBPyConnection, bucket: int) -> None:
                  WHEN latest_gas=index_date THEN 'same_day_patient_gas'
                  WHEN alive_through>=index_date THEN 'other_care_on_or_after_index'
                  ELSE 'unverified' END AS index_evidence
-        FROM joined j CROSS JOIN (VALUES ('encounter'), ('patient')) g(grain)
+        FROM joined j CROSS JOIN {grains} g(grain)
         WHERE g.grain='encounter' OR patient_index=1
         """)
 
@@ -195,7 +202,7 @@ def _units(convention: str) -> str:
         """
 
 
-def _window_states(con, days):
+def stage_window_states(con, days):
     # Each convention is an independent daily support with the same patient
     # evidence and window. A credible observation does not exclude same-day death.
     con.execute(f"""
@@ -228,7 +235,7 @@ def _window_states(con, days):
 
 
 def _window_summaries(con, bucket, days):
-    _window_states(con, days)
+    stage_window_states(con, days)
     _partial(
         con,
         "encoding_windows",
@@ -240,7 +247,7 @@ def _window_summaries(con, bucket, days):
             count(reported_units) AS reported_prob_n
         FROM encoding_window, {_STRATA} WHERE stratum IS NOT NULL GROUP BY ALL
         """,
-        first=bucket == 0 and days == _HORIZONS[0],
+        first=bucket == 0 and days == HORIZONS[0],
     )
 
 
@@ -339,7 +346,7 @@ def write_encoding_comparison(
     if not isinstance(partitions, int) or partitions < 1:
         raise ValueError("A positive patient partition count is required")
     for bucket in range(partitions):
-        _bucket_units(con, bucket)
+        stage_comparison_units(con, bucket)
         _partial(
             con,
             "encoding_coverage",
@@ -354,7 +361,7 @@ def write_encoding_comparison(
         )
         _event_gaps(con, bucket)
         _residual_evidence(con, bucket)
-        for days in _HORIZONS:
+        for days in HORIZONS:
             _window_summaries(con, bucket, days)
 
     for name, keys in _KEYS.items():
