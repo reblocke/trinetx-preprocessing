@@ -41,6 +41,29 @@ and measurement imputation. No propensity models upstream. Private outputs remai
 external. Execute on the Mac mini without changing drive state.
 
 ## Key decisions
+2026-12-07 — The encounter parser accepts a newline between a complete date
+and its time in a quoted CSV field. Both accepted variants passed installed
+E2E readback for the multiline start and partial-month control. A private v3
+rebuild was compared by original key with both pinned releases and the
+preceding date-parser build. The receipts and comparison reports are private.
+
+2026-12-07 — Restored verification for complete slash-separated and unpadded
+encounter start dates. Both new source cases reproduced the prior failure
+and passed the installed E2E in both variants. Compact timestamps and partial
+months retained their expected behavior. A fresh private v3 build was compared
+at every original key with both the original and the five-fix releases. The
+two comparison reports and synthetic readback receipts are held privately.
+
+2026-12-07 — The investigator requested fixes for the five PR31 review findings
+and a private comparison of the corrected v3 classifications at every original
+key. The installed revision 2 validator rejected an exchange of patient
+evidence and classifications that had passed the original validator. The four
+installed mortality E2Es and pinned artifact readbacks passed. The private
+rebuild used the original release configuration. Both variants passed
+source-key validation, complete-key comparison and receipt-pinned readback.
+The aggregate transitions, denominators, source eligibility counts, corrected
+wheel and release receipt are in the private comparison handoff.
+
 2026-12-06 — The owner approved mortality v3 as a joinable, opt-in companion
 using the frozen encoding audit rules. Delivery includes private keyed output,
 per-variant readback, a pinned analyst example, and merge after checks. See

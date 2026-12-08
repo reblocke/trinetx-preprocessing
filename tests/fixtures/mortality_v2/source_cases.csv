@@ -1,2 +1,21 @@
-patient,encounter,index,months,clinical,candidate,record_state,raw_lower,raw_upper,bound,state,lower,upper,probability,midpoint,survival
-linked_missing_field,i,2022-01-20,NO_COLUMN,,,source_unavailable,,,,source_unavailable,,,,,
+patient,encounter,index,months,clinical,candidate,record_state,raw_lower,raw_upper,bound,state,lower,upper,probability,midpoint,survival,raw_start,setting,encounter_derived,start_derived,source_id,index_verified
+linked_missing_field,i,2022-01-20,NO_COLUMN,,,source_unavailable,,,,source_unavailable,,,,,,,,,,,
+compact_time,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,20220228235959,IMP,F,F,HCO,1
+slash_date,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,2022/02/28,IMP,F,F,HCO,1
+multiline_start,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,"2022/02/28
+12:00:00",IMP,F,F,HCO,1
+unpadded_month,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,2022-2-28,IMP,F,F,HCO,1
+inpat,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,20220228,INPAT,F,F,HCO,1
+inpatient,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,2022-02-28T18:40:00, inpatient ,F,F,HCO,1
+ed,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,2022-02-28,ED,F,F,HCO,1
+emergency,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,2022-02-28,EMERGENCY,F,F,HCO,1
+negative_flags,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,2022-02-28,EMER, false ,0,HCO,1
+negative_flags_no,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,2022-02-28,definite_in_window,1,1,1,1,0,2022-02-28,EMER,N, no ,HCO,1
+unknown_start_flag,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,,index_evidence_unverified,,,,,,2022-02-28,EMER,F,unknown,HCO,0
+unknown_encounter_flag,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,,index_evidence_unverified,,,,,,2022-02-28,EMER,?,F,HCO,0
+missing_start_flag,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,,index_evidence_unverified,,,,,,2022-02-28,IMP,F,,HCO,0
+missing_encounter_flag,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,,index_evidence_unverified,,,,,,2022-02-28,IMP,,F,HCO,0
+positive_flag,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,,index_evidence_unverified,,,,,,2022-02-28,ED,F,YES,HCO,0
+other_setting,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,,index_evidence_unverified,,,,,,20220228235959,AMB,F,F,HCO,0
+other_source,i,2022-02-28,202203,,,valid,2022-02-01,2022-02-28,,index_evidence_unverified,,,,,,20220228235959,ED,F,F,other,0
+incomplete_day,i,2022-02-01,202203,,,valid,2022-02-01,2022-02-28,2022-02-01,definite_in_window,1,1,1,1,0,2022-02,ED,F,F,HCO,0

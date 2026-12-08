@@ -28,6 +28,29 @@ for a forward-rounded month of death. This suite needs no isolated unit tests.
   probabilities. A blank expected bound represents a NULL. One shared draw for
   the repeated patient is 2022-03-25. Its two 60-day indicators are 0 and 1.
 
+## Verified encounter source encodings
+
+The original index fixtures use ISO dates, IMP and F. They miss valid compact
+timestamps, acute-setting aliases and other explicit negative flag spellings.
+They also cannot distinguish an explicitly negative flag from a missing or
+unknown encounter or start flag. In the additional source cases a February 28
+index and a reported March death leave exactly one feasible February death
+day when the index is verified. An unverified index leaves the death interval
+crossing the index date and the window unresolved. A February index on day
+one separately checks that a partial month cannot supply an observed day.
+
+A parser requiring two-digit, hyphen-separated month and day fields can
+discard complete encounter days that the canonical source parsed. The earlier
+cases miss both slash-separated dates and unpadded months. For each spelling
+of February 28, the original patient and encounter must have a verified index
+and a definite in-window death on February 28.
+
+A quoted CSV timestamp can contain a line break between its date and time.
+The single-line fixtures miss a parser that accepts February 28 with a space
+but discards the same encounter with a newline. The multiline case must
+verify February 28 and yield a definite in-window death. The partial-month
+case must still leave the index unverified.
+
 ## Bounded patient aggregation and reporting
 
 A private audit exhausted its 2 GiB DuckDB budget during the ordered per-patient

@@ -69,6 +69,11 @@ The format is based on Keep a Changelog, and this project aims to follow Semanti
   phenotype and evidence values.
 
 ### Fixed
+- Mortality v2 and v3 recognize compact acute-care timestamps, supported acute
+  setting codes and explicit negative derivation flags. The v3 validator
+  checks patient and encounter evidence against the source at each original
+  key. The batch example includes the required keys, and CI retains the
+  verified synthetic mortality evidence.
 - Hardened interrupted final-stage recovery with `pyarrow>=15` page checksums,
   verification, privacy-safe bounded read retry diagnostics, durable
   publication barriers, and final-only retry eligibility. The corresponding

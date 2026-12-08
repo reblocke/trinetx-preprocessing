@@ -253,6 +253,41 @@ def must_refuse(action, label):
     raise ValueError(f"Expected refusal: {label}")
 
 
+def check_validation_revisions(root):
+    from trinetx_preprocessing.encounters.mortality import open_mortality_v3
+
+    report = json.loads((root / "validation/validation.json").read_text())
+    receipt = json.loads((root / "validation/receipt.json").read_text())
+    require(report.pop("validation_revision"), "2", "keyed validation report")
+    require(receipt.pop("validation_revision"), "2", "keyed validation receipt")
+    report["checks"].remove("patient_and_index_evidence_at_authenticated_original_keys")
+    for name, legacy in (("original-validation", True), ("wrong-revision", False)):
+        directory = root / name
+        directory.mkdir()
+        if not legacy:
+            report["validation_revision"] = receipt["validation_revision"] = "2"
+        report_path = directory / "validation.json"
+        receipt_path = directory / "receipt.json"
+        write_json(report_path, report)
+        receipt["validation_report_sha256"] = digest(report_path)
+        write_json(receipt_path, receipt)
+        pins = {
+            "receipt_path": receipt_path,
+            "expected_receipt_sha256": digest(receipt_path),
+            "validation_report_path": report_path,
+        }
+        if legacy:
+            with open_mortality_v3(root / "product", variant="FULL_DATA", **pins):
+                pass
+        else:
+            must_refuse(
+                lambda: open_mortality_v3(
+                    root / "product", variant="FULL_DATA", **pins
+                ),
+                "revision 2 receipt with original checks",
+            )
+
+
 def verify_rows(root, parent_trust, *, verify_join=True):
     from trinetx_preprocessing.encounters.mortality import (
         join_mortality_v3,
@@ -382,6 +417,51 @@ def create_falsified_product(root, *, shift_primary=False):
     raise ValueError("No populated v3 Parquet partition to challenge")
 
 
+def swap_patient_evidence(root):
+    target = root / "swapped-patients"
+    shutil.copytree(root / "product", target)
+    manifest = json.loads((target / "manifest.json").read_text())
+    for variant in VARIANTS:
+        patients = {}
+        for path in target.glob(f"{variant.lower()}_*.parquet"):
+            table = pq.read_table(path)
+            for index, row in enumerate(table.to_pylist()):
+                patient = row["patient_id"].removeprefix(PATIENT_PREFIX)
+                if patient in ("blank", "invalid"):
+                    patients[patient] = path, index, row
+        require(set(patients), {"blank", "invalid"}, "same-anchor swap fixtures")
+        edits = {}
+        for patient, other in (("blank", "invalid"), ("invalid", "blank")):
+            path, index, row = patients[patient]
+            donor = patients[other][2]
+            require(
+                tuple(
+                    row[PREFIX + k] for k in ("index_date", "setting", "is_first_index")
+                ),
+                (date(2022, 3, 1), "emergency", True),
+                "identical anchors, settings and patient membership",
+            )
+            require(
+                row[PREFIX + "60d_state"],
+                "no_record" if patient == "blank" else "unresolved",
+                "distinct clinical outcomes before evidence exchange",
+            )
+            edits.setdefault(path, {})[index] = {
+                key: value for key, value in donor.items() if key.startswith(PREFIX)
+            }
+        for path, changes in edits.items():
+            table = pq.read_table(path)
+            rows = table.to_pylist()
+            for index, evidence in changes.items():
+                rows[index].update(evidence)
+            pq.write_table(pa.Table.from_pylist(rows, schema=table.schema), path)
+            manifest["outputs"][path.name].update(
+                bytes=path.stat().st_size, sha256=digest(path)
+            )
+    write_json(target / "manifest.json", manifest)
+    return target
+
+
 def build(root):
     rows = cases()
     db, sidecar = prepare_encoding_source(root, rows)
@@ -439,6 +519,7 @@ def build(root):
     run("build-mortality-v3", "product")
     product = root / "product"
     validate(product, "validation")
+    check_validation_revisions(root)
     verify_rows(root, trust)
     validate(product, "reject-audit-pin", "0" * 64, success=False)
     require(
@@ -481,6 +562,17 @@ def build(root):
     )
     require(
         (root / "reject-primary").exists(), False, "falsified primary index validated"
+    )
+    validate(
+        swap_patient_evidence(root),
+        "reject-swapped-patients",
+        success=False,
+        error="evidence differs from the authenticated source at original keys",
+    )
+    require(
+        (root / "reject-swapped-patients").exists(),
+        False,
+        "validation emitted for exchanged patient evidence and outcomes",
     )
     require(
         [inventory(path) for path in protected],

@@ -8,6 +8,28 @@ from pathlib import Path
 
 from ..builder import VARIANTS, ident, literal
 from ..compatibility import digest, file_identity, no_symlinks, validate_companion
+from ..returns_v2 import ACUTE_TYPES
+
+NEGATIVE_FLAGS = "('F','FALSE','0','NO','N')"
+
+
+def _raw_calendar_day(raw: str, *, encounter_start: bool = False) -> str:
+    """Parse a complete captured calendar day, including compact timestamps."""
+    if encounter_start:
+        # Require a complete date prefix. The timestamp cast validates the
+        # whole field, including a time on the next line of a quoted CSV cell.
+        date_prefix = "^[0-9]{4}[^0-9][0-9]{1,2}[^0-9][0-9]{1,2}"
+        separated_day_check = f"regexp_matches({raw}, '{date_prefix}')"
+    else:
+        gas_date = "[0-9]{4}-[0-9]{2}-[0-9]{2}([T ].+)?"
+        separated_day_check = f"regexp_full_match({raw}, '{gas_date}')"
+    return f"""CASE
+        WHEN regexp_full_match({raw}, '[0-9]{{8}}')
+            THEN try_strptime({raw}, '%Y%m%d')::DATE
+        WHEN regexp_full_match({raw}, '[0-9]{{14}}')
+            THEN try_strptime({raw}, '%Y%m%d%H%M%S')::DATE
+        WHEN {separated_day_check}
+            THEN try_cast({raw} AS TIMESTAMP)::DATE END"""
 
 
 def _parents(con, views):
@@ -38,18 +60,17 @@ def _parents(con, views):
 def _stage_encounter_dates(con):
     # The clinical date must agree with its captured source text. Network/HCO
     # origin alone does not establish contemporaneity or an organization's ID.
-    con.execute("""
+    con.execute(f"""
         CREATE TEMP TABLE mortality_encounter_dates AS
         WITH evidence AS (
             SELECT s.patient_id, s.encounter_id, start_datetime::DATE AS day,
-                   upper(trim(type)) IN ('IMP','EMER') AND
+                   upper(trim(type)) IN {ACUTE_TYPES} AND
                    upper(trim(source_id))='HCO' AND
-                   upper(trim(derived_by_TriNetX))='F' AND
-                   upper(trim(start_date_derived_by_TriNetX))='F' AND
-                   coalesce(try_cast(start_date AS TIMESTAMP),
-                            try_strptime(start_date, '%Y%m%d'))::DATE
-                       = start_datetime::DATE
-                       AS observed
+                   upper(trim(derived_by_TriNetX)) IN {NEGATIVE_FLAGS} AND
+                   upper(trim(start_date_derived_by_TriNetX)) IN {NEGATIVE_FLAGS} AND
+                   start_timestamp_precision IN ('date_only','timestamp') AND
+                   {_raw_calendar_day("trim(start_date)", encounter_start=True)}
+                       = start_datetime::DATE AS observed
             FROM source_encounter s SEMI JOIN mortality_scope USING(patient_id)
             WHERE s.encounter_id IS NOT NULL
         )

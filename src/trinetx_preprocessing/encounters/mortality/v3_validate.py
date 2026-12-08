@@ -15,6 +15,7 @@ from .encoding_analysis import (
     _residual_evidence,
     _window_summaries,
 )
+from .encoding_source import stage_encoding_inputs
 from .report import _DAY_UNITS, _partial, _pool
 from .source import _patient_file_inventory
 from .trust import (
@@ -39,7 +40,8 @@ from .v3_artifacts import (
     horizon_field,
 )
 
-CHECKS = (
+VALIDATION_REVISION = "2"
+ORIGINAL_CHECKS = (
     "authenticated_source_parent_and_raw_lineage_bindings",
     "original_variant_patient_encounter_index_and_anchor",
     "physical_variant_and_patient_partition",
@@ -48,6 +50,7 @@ CHECKS = (
     "physical_60_and_90_day_states_bounds_and_probabilities",
     "pinned_encoding_coverage_gaps_days_residuals_windows_and_bounds",
 )
+CHECKS = (*ORIGINAL_CHECKS, "patient_and_index_evidence_at_authenticated_original_keys")
 AUDIT_TABLES = (*_KEYS, "encoding_bounds")
 
 
@@ -71,23 +74,21 @@ def _verify_audit(directory, digest):
     return audit
 
 
-def _raw_patient_pins(con, config, audit):
+def _verify_raw_patient_pins(con, config, audit):
     lineage = audit["source_evidence"]["raw_patient_lineage"]
     if lineage["status"] != "verified_raw_records":
-        return {}
+        return
     root = config.get("raw_input_root")
     if root is None:
         raise ValueError("Authenticated raw patient origin is missing its source root")
     files = _patient_file_inventory(con)
     if [digest for _, digest, _, _ in files] != lineage["file_sha256"]:
         raise ValueError("Raw patient source inventory differs from encoding audit")
-    pins = {}
     for relative, digest, _, _ in files:
         path = regular(root / relative)
         if not path.is_relative_to(root) or Path(relative).is_absolute():
             raise ValueError("Unsafe raw patient filename in canonical inventory")
-        pins[pinned_file(path, digest)] = digest
-    return pins
+        pinned_file(path, digest)
 
 
 def _stage_parents(con, views, partitions):
@@ -212,6 +213,58 @@ def _check_intervals(con):
     )
 
 
+def _check_source_evidence(con, bucket):
+    # Independently link observed patient history and exact encounter/day evidence
+    # to the saved keys. The diagnostic aggregate tables omit these identifiers.
+    _check_empty(
+        con,
+        f"""
+        WITH patients AS (
+            SELECT * FROM encoding_patients WHERE mortality_bucket={bucket}
+        ), gas AS (
+            SELECT g.patient_id, max(g.day) AS latest_gas,
+                   count(DISTINCT g.day) FILTER (WHERE g.day >= p.reported_month
+                       AND g.day < p.reported_month + INTERVAL 1 MONTH) AS in_month,
+                   count(DISTINCT g.day) FILTER (WHERE
+                       g.day >= p.reported_month + INTERVAL 1 MONTH) AS after_month,
+                   count(DISTINCT g.encounter_id) FILTER (WHERE g.encounter_linked
+                       AND g.day >= p.reported_month + INTERVAL 1 MONTH) AS linked,
+                   count(DISTINCT g.day) FILTER (WHERE NOT g.encounter_linked
+                       AND g.day >= p.reported_month + INTERVAL 1 MONTH) AS unlinked
+            FROM encoding_gas_encounters g JOIN patients p USING (patient_id)
+            WHERE g.mortality_bucket={bucket} GROUP BY g.patient_id
+        ), acute AS (
+            SELECT a.patient_id, max(a.day) AS latest_acute,
+                   count(DISTINCT a.encounter_id) FILTER (WHERE
+                       a.day >= p.reported_month + INTERVAL 1 MONTH) AS after_month
+            FROM encoding_acute_days a JOIN patients p USING (patient_id)
+            WHERE a.mortality_bucket={bucket} GROUP BY a.patient_id
+        )
+        SELECT 1 FROM encoding_unit u
+        LEFT JOIN patients p USING (patient_id)
+        LEFT JOIN gas g USING (patient_id)
+        LEFT JOIN acute a USING (patient_id)
+        LEFT JOIN encoding_acute_days ia ON ia.mortality_bucket={bucket}
+            AND ia.patient_id=u.patient_id AND ia.encounter_id=u.encounter_id
+            AND ia.day=u.index_date
+        LEFT JOIN encoding_gas_encounters ig ON ig.mortality_bucket={bucket}
+            AND ig.patient_id=u.patient_id AND ig.encounter_id=u.encounter_id
+            AND ig.day=u.index_date
+        WHERE u.grain='encounter' AND (p.patient_id IS NULL OR
+            (u.record_state,u.death_origin,u.reported_month,u.birth_year,u.latest_gas,
+             u.days_in_m,u.days_after_m,u.linked_after,u.unlinked_days_after,
+             u.latest_acute,u.acute_after,u.index_verified,u.index_gas_modality)
+            IS DISTINCT FROM
+            (p.death_record_state,p.death_origin,p.reported_month,p.birth_year,
+             g.latest_gas,coalesce(g.in_month,0),coalesce(g.after_month,0),
+             coalesce(g.linked,0),coalesce(g.unlinked,0),a.latest_acute,
+             coalesce(a.after_month,0),ia.day IS NOT NULL,
+             coalesce(ig.gas_modality,'none')))
+        """,
+        "Mortality v3 evidence differs from the authenticated source at original keys",
+    )
+
+
 def _check_window(con, horizon):
     # encoding_window contains independently recomputed windows from physical
     # interval endpoints, as well as the original stored per-row model fields.
@@ -261,6 +314,7 @@ def _verify_rows(con, views, bundle, partitions, audit_dir):
     _stage_parents(con, views, partitions)
     for bucket in range(partitions):
         _stage_partition(con, bundle, partitions, bucket)
+        _check_source_evidence(con, bucket)
         _check_intervals(con)
         _partial(
             con,
@@ -321,20 +375,20 @@ def validate_mortality_v3(
         if (
             manifest["implementation"] != implementation
             or manifest["configuration_sha256"] != config["_configuration_sha256"]
+            or manifest["partitions"] != config["partitions"]
             or manifest["bindings"] != audit.get("bindings")
             or manifest["source_evidence"] != audit.get("source_evidence")
         ):
             raise ValueError(
                 "Mortality v3 build, audit source lineage, or configuration differs"
             )
-        # The validation queries read only the accepted Parquet and audit files.
-        # Hash the canonical database once and guard it through validation using
+        # Hash the read-only canonical database once and guard it throughout using
         # inode and OS change time, including modifications that restore the mtime.
         database = config["database"]
         identity = _database_identity(database)
         pinned_file(database, pinned.pop(database))
         print(
-            "Mortality v3: validating physical encounter rows and audit aggregates",
+            "Mortality v3: deriving original-key evidence from authenticated inputs",
             file=sys.stderr,
             flush=True,
         )
@@ -343,10 +397,18 @@ def validate_mortality_v3(
                 raise ValueError(
                     "Mortality source or accepted parent differs from audit"
                 )
-            raw_pins = _raw_patient_pins(con, config, audit)
+            evidence = stage_encoding_inputs(con, views, config, binding)
+            if evidence != audit["source_evidence"]:
+                raise ValueError(
+                    "Fresh mortality source evidence differs from the pinned audit"
+                )
+            print(
+                "Mortality v3: validating physical encounter rows and audit aggregates",
+                file=sys.stderr,
+                flush=True,
+            )
             counts = _verify_rows(con, views, bundle, manifest["partitions"], audit_dir)
-            for path, digest in raw_pins.items():
-                pinned_file(path, digest)
+            _verify_raw_patient_pins(con, config, audit)
         if identity != _database_identity(database):
             raise ValueError(
                 "Canonical database changed during mortality v3 validation"
@@ -358,6 +420,7 @@ def validate_mortality_v3(
             raise ValueError("Mortality v3 validator code changed during execution")
         common = {
             **contract(),
+            "validation_revision": VALIDATION_REVISION,
             "scope": "engineering_only",
             "bundle_manifest_sha256": manifest_digest,
             "audit_manifest_sha256": expected_audit_manifest_sha256,

@@ -97,13 +97,13 @@ def prepare_source(root, rows):
                 (
                     encounter_id(r),
                     p,
+                    r.get("raw_start") or r["index"],
                     r["index"],
-                    r["index"],
-                    "IMP",
-                    derived,
+                    r.get("setting") or "IMP",
+                    r["start_derived"] if r.get("raw_start") else derived,
                     "F",
-                    derived,
-                    "HCO",
+                    r["encounter_derived"] if r.get("raw_start") else derived,
+                    r.get("source_id") or "HCO",
                 )
             )
         for role in ("clinical", "candidate"):
@@ -425,6 +425,10 @@ def check_oracle(data, rows):
     assert set(data) == {key(r) for r in rows}
     for wanted in rows:
         got = data[key(wanted)]
+        if wanted.get("index_verified"):
+            assert got[PREFIX + "index_verified"] == bool(
+                int(wanted["index_verified"])
+            ), key(wanted)
         assert_horizon(got, wanted)
         assert got[PREFIX + "death_source"] is None
         if wanted["patient"] in ("missing", "linked_missing_field"):
